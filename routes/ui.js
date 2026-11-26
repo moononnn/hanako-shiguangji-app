@@ -1445,6 +1445,7 @@ export default function registerRoutes(app, ctx) {
         patch.festivalThemePreview = body.festivalThemePreview === "chunjie" ? "chunjie" : "";
       }
       if (body.weatherEnabled !== undefined) patch.weatherEnabled = !!body.weatherEnabled;
+      if (body.chatWeatherEnabled !== undefined) patch.chatWeatherEnabled = !!body.chatWeatherEnabled;
       if (body.weatherAlertEnabled !== undefined) patch.weatherAlertEnabled = !!body.weatherAlertEnabled;
       if (body.deepseekPeakEnabled !== undefined) patch.deepseekPeakEnabled = !!body.deepseekPeakEnabled;
       if (body.casualInjectionEnabled !== undefined) patch.casualInjectionEnabled = !!body.casualInjectionEnabled;

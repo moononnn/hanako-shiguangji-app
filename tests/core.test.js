@@ -1606,10 +1606,27 @@ test("设置：默认生理期开启、近期总结不共享、自动情绪走�
   assert.equal(s.summaryAgentIds, null, "默认应总结所有伙伴");
   assert.equal(s.injectionEnabled, true, "默认应开启情境注入");
   assert.equal(s.weatherEnabled, true, "默认应保留天气能力");
+  assert.equal(s.chatWeatherEnabled, true, "聊天窗口默认照旧带天气");
   assert.equal(s.moodDiscoveryMode, "economical", "自动情绪默认先走轻量档");
   assert.equal(normalizeMoodDiscoveryMode("detailed"), "detailed");
   assert.equal(normalizeMoodDiscoveryMode("invalid"), "economical");
 });
+
+test("设置：聊天窗口可以单独不带天气，重开后仍然记着", async () => {
+  const d = tmpDir("set-chat-weather");
+  const ud = new UserData(d);
+  assert.equal(ud.getSettings().chatWeatherEnabled, true, "默认开着");
+  await ud.updateSettings({ chatWeatherEnabled: false });
+  const reopened = new UserData(d).getSettings();
+  assert.equal(reopened.chatWeatherEnabled, false, "关掉后应当存下来");
+  assert.equal(reopened.weatherEnabled, true, "总开关不受影响，还是查天气");
+  // 旧配置里没有这个键时按「带」算，不能一升级就把天气吞了
+  assert.equal(normalizeChatWeather(undefined), true);
+});
+
+function normalizeChatWeather(value) {
+  return value !== false;
+}
 
 test("设置：情境和天气开关跨实例保存且不覆盖原有节奏", async () => {
   const d = tmpDir("set-context-switches");

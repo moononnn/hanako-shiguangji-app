@@ -483,7 +483,10 @@ export default function registerShiguangjiInject(pi) {
 
       // 天气提醒：独立一路判定，跟「窗外天气」播报分开。
       // 只有真值得留意的才开口（恶劣天气、大风、明显降温/升温），说过的不再重复。
-      const weatherAlertEnabled = settings.weatherAlertEnabled !== false && settings.weatherEnabled !== false;
+      // 聊天窗口关掉天气时，这条也一起停：它本来就是说给那扇窗听的。
+      const weatherAlertEnabled = settings.weatherAlertEnabled !== false
+        && settings.weatherEnabled !== false
+        && settings.chatWeatherEnabled !== false;
       let weatherAlertDecision = { should: false, reason: "alert-disabled", notice: null, state: null };
       if (weatherAlertEnabled) {
         const alertState = data.getWeatherAlertState?.(sessionId) || null;
@@ -698,8 +701,10 @@ export default function registerShiguangjiInject(pi) {
           });
 
       // 天气：同步读缓存（刷新由定时器/预热补，不阻塞注入）；没配置/没缓存就 null。
-      const weather = readFreshWeather(data, settings, now);
-      if (!weather && settings.weatherEnabled !== false) {
+      // 聊天窗口可以单独不带窗外天气；它关着就不读也不预取，下一轮直接跳过。
+      const chatWeatherOn = settings.chatWeatherEnabled !== false;
+      const weather = chatWeatherOn ? readFreshWeather(data, settings, now) : null;
+      if (!weather && chatWeatherOn && settings.weatherEnabled !== false) {
         // 缓存空或已过期：不干等那 15 分钟一轮，现在就补一次；本轮多半赶不上，下一轮就有。
         scheduleWeatherPrefetch(data, settings);
       }
