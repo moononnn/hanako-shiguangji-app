@@ -1273,7 +1273,8 @@
   }
   .set-modal-close:hover { color: var(--accent-deep); background: var(--accent-soft); }
   .set-modal-body {
-    padding: 16px 20px 68px;
+    flex: 1 1 auto; min-height: 0;
+    padding: 16px 20px 20px;
     overflow-y: auto;
     display: flex; flex-direction: column; gap: 16px;
   }
@@ -1308,7 +1309,7 @@
   .set-nav-btn.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-deep); }
   .set-label { width: 86px; flex: none; color: var(--ink); }
   .set-label-sub { width: auto; color: var(--muted); font-size: 13px; }
-  .set-tip { font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+  .set-tip { font-size: 11.5px; color: var(--muted); line-height: 1.55; margin: 0 0 10px; }
   /* 说明与下一项之间留一口气，别贴着读 */
   .set-tip + .set-row { margin-top: 2px; }
   /* 组内分节：日常项与实验项之间一条淡线，不用再开一层框 */
@@ -1478,18 +1479,17 @@
   *::-webkit-scrollbar-thumb:hover { background: var(--primary); }
   * { scrollbar-width: thin; scrollbar-color: #c9dfd3 transparent; }
   .set-modal-body::-webkit-scrollbar-thumb { border-color: var(--card); }
-  .settings-save-sticky { position: sticky; bottom: 0; z-index: 8; width: 100%; padding: 10px 16px; box-shadow: 0 -8px 18px rgba(96, 74, 40, .08); order: 9; }
+  /* 保存按钮放在弹窗固定底栏，内容在自己的滚动区里跑，不会被顶走也不会被盖住 */
+  .set-modal-foot {
+    flex: none; padding: 12px 20px 16px;
+    border-top: 1px solid var(--line); background: var(--card);
+  }
+  .set-modal-foot .btn { width: 100%; }
 
-  /* 设置分组的视觉次序：情境 → 天气 → 做册 → 模型 → 生活 → 反馈。
-     只用 order 排，DOM 顺序与 id 一律不动，脚本取元素照旧。 */
-  .set-group[data-sec="context"] { order: 1; }
-  .set-group[data-sec="weather"] { order: 2; }
-  .set-group[data-sec="summary"] { order: 3; }
-  .set-group[data-sec="model"] { order: 4; margin-top: -8px; }
-  .set-group[data-sec="life"] { order: 5; }
-  .set-group[data-sec="festival"] { order: 6; }
-  .set-group[data-sec="feedback"] { order: 7; }
-  .set-group[data-sec="legacy"] { order: 8; }
+  /* 设置分成四页，每页只显示自己那几组；用 tab-hidden 控制，不碰 .hidden */
+  .set-group.tab-hidden { display: none; }
+  /* 做册和它的模型设置是一页里的两张卡，贴紧一点 */
+  .set-group[data-sec="model"] { margin-top: -8px; }
 
   .hidden { display: none !important; }
   .toast {
@@ -1955,7 +1955,7 @@
   html[data-appearance="dark"] #context-mode-panel[data-mode="code"] .summary-agent-option:hover { background: #1f1e1b; }
   html[data-appearance="dark"] .link-btn:hover { color: #e3ab7d; }
   html[data-appearance="dark"] .mc-warn { background: rgba(217, 154, 90, .1); color: #d9a072; }
-  html[data-appearance="dark"] .settings-save-sticky { box-shadow: 0 -8px 18px rgba(0, 0, 0, .34); }
+  html[data-appearance="dark"] .set-modal-foot { border-top-color: #2a2a26; }
   html[data-appearance="dark"] .toast { background: #3a352c; color: #f2ebdc; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
   /* 滚动条 */
   html[data-appearance="dark"] *::-webkit-scrollbar-thumb { background: #4a5f54; }
@@ -2377,10 +2377,10 @@
     </div>
     <div class="set-modal-body">
       <div class="set-nav" id="set-nav">
-        <button type="button" class="set-nav-btn active" data-target="context" onclick="jumpToSetSection('context', this)">情境</button>
-        <button type="button" class="set-nav-btn" data-target="weather" onclick="jumpToSetSection('weather', this)">天气</button>
-        <button type="button" class="set-nav-btn" data-target="summary" onclick="jumpToSetSection('summary', this)">做册</button>
-        <button type="button" class="set-nav-btn" data-target="life" onclick="jumpToSetSection('life', this)">生活</button>
+        <button type="button" class="set-nav-btn active" data-target="context" onclick="switchSetTab('context', this)">情境</button>
+        <button type="button" class="set-nav-btn" data-target="weather" onclick="switchSetTab('weather', this)">天气</button>
+        <button type="button" class="set-nav-btn" data-target="summary" onclick="switchSetTab('summary', this)">做册</button>
+        <button type="button" class="set-nav-btn" data-target="life" onclick="switchSetTab('life', this)">生活</button>
       </div>
       <div class="set-group" data-sec="context">
         <h3>情境注入</h3>
@@ -2589,7 +2589,7 @@
         <h3>节日配色</h3>
         <p class="set-desc">当天正好是传统节日时，整页会换成那个节日的配色和背景图（主页面与门厅都换）。选「春节」是随时能看的预览，不是真过节。</p>
         <div class="set-row">
-          <span class="set-label">节日配色</span>
+          <span class="set-label">配色方案</span>
           <div class="seg" id="festival-theme-seg">
             <button class="seg-btn active" data-val="">跟随当天</button>
             <button class="seg-btn" data-val="chunjie">春节（预览）</button>
@@ -2601,7 +2601,7 @@
         <h3>今日天气</h3>
         <p class="set-desc">打开后，主页今日卡会显示天气；情境注入也打开时，天气会成为伙伴收到的今日情境。关掉后不查询，已选地点会保留。</p>
         <div class="set-row">
-          <span class="set-label">今日天气</span>
+          <span class="set-label">显示在主页</span>
           <div class="seg seg-switch" id="weather-seg" data-on="true">
             <button class="seg-btn" data-val="false">关</button>
             <button class="seg-btn active" data-val="true">开</button>
@@ -2723,7 +2723,9 @@
         </div>
       </div>
 
-      <button class="btn primary settings-save-sticky" onclick="saveAllSettings()">保存全部日常设置</button>
+    </div>
+    <div class="set-modal-foot">
+      <button class="btn primary" onclick="saveAllSettings()">保存全部日常设置</button>
     </div>
   </div>
 </div>
@@ -7838,61 +7840,37 @@ function deleteSummary(date, agentId, agentName) {
 }
 
 /* ── 设置弹窗 ── */
-// 页面上有三个 .set-modal-body（拾性补记、确认框、设置），只能从 #set-modal 里取，
-// 否则拿到的第一个是拾性补记那个，导航点了只会亮按钮、内容不动。
+// 页面上有三个 .set-modal-body（拾性补记、确认框、设置），只能从 #set-modal 里取。
 function settingsScrollBody() {
   var modal = document.getElementById('set-modal');
   return modal ? modal.querySelector('.set-modal-body') : null;
 }
-// 分组与导航的对应：模型归在做册下，节日与反馈归在生活下
-var SET_NAV_GROUP_MAP = {
-  context: 'context', weather: 'weather', summary: 'summary', model: 'summary',
-  life: 'life', festival: 'life', feedback: 'life', legacy: 'life'
+// 设置分成四页，每页只显示自己的那几组。用 tab-hidden 控制显隐，不碰 .hidden：
+// 那个类还管着「从插件版搬数据」到底有没有东西可搬。
+var SET_TAB_GROUPS = {
+  context: ['context'],
+  weather: ['weather'],
+  summary: ['summary', 'model'],
+  life: ['life', 'festival', 'feedback', 'legacy']
 };
-function syncSetNavActive(body) {
-  if (!body) return;
-  var base = body.getBoundingClientRect().top + 60;
-  var sec = 'context';
-  body.querySelectorAll('.set-group[data-sec]').forEach(function (g) {
-    if (g.getBoundingClientRect().top <= base) sec = g.getAttribute('data-sec');
+function switchSetTab(tab, btn) {
+  var modal = document.getElementById('set-modal');
+  if (!modal) return;
+  var map = SET_TAB_GROUPS[tab] || SET_TAB_GROUPS.context;
+  modal.querySelectorAll('.set-group[data-sec]').forEach(function (g) {
+    var sec = g.getAttribute('data-sec');
+    g.classList.toggle('tab-hidden', map.indexOf(sec) === -1);
   });
-  var target = SET_NAV_GROUP_MAP[sec] || 'context';
-  document.querySelectorAll('#set-nav .set-nav-btn').forEach(function (b) {
-    b.classList.toggle('active', b.getAttribute('data-target') === target);
+  modal.querySelectorAll('#set-nav .set-nav-btn').forEach(function (b) {
+    var on = btn ? b === btn : b.getAttribute('data-target') === tab;
+    b.classList.toggle('active', on);
   });
-}
-var setNavScrollBound = false;
-function bindSetNavScroll(body) {
-  if (setNavScrollBound || !body) return;
-  setNavScrollBound = true;
-  var ticking = false;
-  body.addEventListener('scroll', function () {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(function () { ticking = false; syncSetNavActive(body); });
-  }, { passive: true });
-}
-function jumpToSetSection(sec, btn) {
   var body = settingsScrollBody();
-  var group = body ? body.querySelector('.set-group[data-sec="' + sec + '"]') : null;
-  if (!body || !group) return;
-  // 导航条是 sticky 的，滚动目标得让出它的高度
-  var delta = group.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 56;
-  var top = Math.max(0, Math.round(delta));
-  // 直接赋值就位：宿主 webview 对 scrollTo 的 smooth 参数不一定照办（实际点了没反应），
-  // 导航这种一步到位的跳转不需要动画，瞬移最可靠。
-  body.scrollTop = top;
-  document.querySelectorAll('#set-nav .set-nav-btn').forEach(function (b) {
-    b.classList.toggle('active', b === btn);
-  });
+  if (body) body.scrollTop = 0;
 }
 function openSettingsModal() {
   document.getElementById('set-modal').hidden = false;
-  var body = settingsScrollBody();
-  if (body) body.scrollTop = 0;
-  bindSetNavScroll(body);
-  var navBtns = document.querySelectorAll('#set-nav .set-nav-btn');
-  navBtns.forEach(function (b, i) { b.classList.toggle('active', i === 0); });
+  switchSetTab('context');
   loadSettings();
   // 设置里那块「从插件版搬数据」每次打开都对一次现状
   checkLegacyMigration();

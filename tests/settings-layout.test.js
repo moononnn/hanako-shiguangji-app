@@ -38,7 +38,7 @@ test("设置页：开/关都用滑动开关，且自带状态初值", () => {
   assert.match(html, /seg\.classList\.contains\('seg-switch'\)/, "缺 data-on 同步，点了滑块不会动");
 });
 
-test("设置页：每个分组都带 data-sec 标号，且锚点导航能对上", () => {
+test("设置页：每个分组都带 data-sec 标号，页签按钮能对上", () => {
   const secs = [...html.matchAll(/class="set-group[^"]*"[^>]*data-sec="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(secs.includes("context"), "情境注入组缺 data-sec");
   assert.ok(secs.includes("weather"), "天气组缺 data-sec");
@@ -52,7 +52,20 @@ test("设置页：每个分组都带 data-sec 标号，且锚点导航能对上"
   }
 });
 
-test("设置页：组顺序按「情境 → 天气 → 做册 → 模型 → 生活」排，且 DOM 标号齐全", () => {
-  const order = [...html.matchAll(/\.set-group\[data-sec="([^"]+)"\] \{ order: (\d+);/g)].map((m) => m[1]);
-  assert.deepEqual(order.slice(0, 8), ["context", "weather", "summary", "model", "life", "festival", "feedback", "legacy"]);
+test("设置页：四个页签各自只挂自己的分组，没有分组被漏掉", () => {
+  const secs = [...html.matchAll(/class="set-group[^"]*"[^>]*data-sec="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(secs.length >= 6, `认出来的设置分组只有 ${secs.length} 个`);
+
+  const mapMatch = html.match(/var SET_TAB_GROUPS = \{([\s\S]*?)\};/);
+  assert.ok(mapMatch, "缺页签分组映射 SET_TAB_GROUPS");
+  const mapped = [...mapMatch[1].matchAll(/'(context|weather|summary|model|life|festival|feedback|legacy)'/g)].map((m) => m[1]);
+  for (const sec of secs) {
+    assert.ok(mapped.includes(sec), `分组 ${sec} 不属于任何页签，切过去永远看不到`);
+  }
+
+  const targets = [...html.matchAll(/class="set-nav-btn[^"]*" data-target="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(targets, ["context", "weather", "summary", "life"]);
+  // 页签只切显隐，不该再有滚动排序那一套
+  assert.doesNotMatch(html, /jumpToSetSection/, "还留着旧的滚动跳转实现");
+  assert.doesNotMatch(html, /\.set-group\[data-sec="context"\] \{ order:/, "还在用 order 排视觉次序");
 });
