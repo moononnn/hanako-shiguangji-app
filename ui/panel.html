@@ -1282,10 +1282,41 @@
   }
   .set-group h3 { font-size: 15px; letter-spacing: 1px; margin-bottom: 4px; }
   .set-desc { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.7; }
-  .set-row { display: flex; align-items: center; gap: 12px; padding: 6px 0; font-size: 14px; flex-wrap: wrap; }
+  /* 每行统一成「标签在左、控件靠右」：控件右边缘连成一条线，不再随文字长短参差 */
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 14px; flex-wrap: wrap; }
+  /* 控件多到一行放不下时（如天气的省市县三级），标签独占一行，控件整行铺开 */
+  .set-row-stack .set-label { width: 100%; }
+  .set-row-stack .weather-region-selects { flex: 1 1 100%; }
+  /* 操作行：按钮与结果文字贴左，不参与右对齐 */
+  .set-row-actions { justify-content: flex-start; gap: 10px; }
+  /* 翻篇时刻只有三个短选项，不用铺满整行 */
+  #boundary-row .set-select { max-width: 140px; }
+  /* 顶部锚点导航：内容长了也能一眼看到有哪几块 */
+  .set-nav {
+    position: sticky; top: -16px; z-index: 7;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    margin: -16px -20px 0; padding: 10px 20px;
+    background: var(--card); border-bottom: 1px solid var(--line);
+  }
+  .set-nav-btn {
+    font-family: inherit; min-width: 0;
+    border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    padding: 6px 4px; border-radius: 99px; font-size: 12.5px;
+    cursor: pointer; white-space: nowrap; transition: all .15s;
+  }
+  .set-nav-btn:hover { border-color: var(--primary); color: var(--primary-deep); }
+  .set-nav-btn.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-deep); }
   .set-label { width: 86px; flex: none; color: var(--ink); }
   .set-label-sub { width: auto; color: var(--muted); font-size: 13px; }
-  .set-tip { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .set-tip { font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+  /* 说明与下一项之间留一口气，别贴着读 */
+  .set-tip + .set-row { margin-top: 2px; }
+  /* 组内分节：日常项与实验项之间一条淡线，不用再开一层框 */
+  .set-divider {
+    margin: 12px 0 2px; padding-top: 10px;
+    border-top: 1px solid var(--line);
+    font-size: 12px; letter-spacing: 1px; color: var(--muted);
+  }
   /* 反馈入口：检查更新下线后只剩一栏，双栏外壳一并收掉 */
   .uc-fb-body { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 30px; }
   .uc-fb-note { font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 8px; }
@@ -1315,10 +1346,10 @@
   }
   .mc-key-toggle:hover { border-color: var(--primary); color: var(--primary-deep); background: var(--primary-soft); }
   .weather-region-selects {
-    flex: 1 1 360px; min-width: 250px; display: flex; gap: 8px; flex-wrap: wrap;
+    flex: 1 1 100%; min-width: 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end;
   }
   .weather-region-field {
-    flex: 1 1 105px; min-width: 100px; display: flex; flex-direction: column; gap: 4px;
+    flex: 1 1 88px; min-width: 84px; display: flex; flex-direction: column; gap: 4px;
     color: var(--muted); font-size: 11px;
   }
   .weather-region-field .dd { width: 100%; max-width: none; }
@@ -1327,7 +1358,7 @@
   .weather-region-field.weather-field-hidden { display: none; }
   .weather-region-field .dd-trigger:disabled,
   .weather-region-field .dd.disabled .dd-trigger { opacity: .52; cursor: not-allowed; }
-  .weather-clear-btn { flex: none; align-self: flex-end; }
+  .weather-clear-btn { flex: none; align-self: flex-end; font-size: 12px; padding: 7px 10px; }
   .seg { display: inline-flex; gap: 6px; }
   .seg-btn {
     font-family: inherit;
@@ -1337,6 +1368,36 @@
   }
   .seg-btn:hover { border-color: var(--primary); color: var(--primary-deep); }
   .seg-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: var(--shadow); }
+  /* 开/关这类两态开关统一等宽，一列开关扫下去左右边缘都是齐的 */
+  .seg-btn[data-val="true"], .seg-btn[data-val="false"] { min-width: 46px; }
+  /* 开/关做成滑动开关：形状、位置、尺寸全固定，状态只看滑块在哪边。
+     之前两个胶囊按钮分列，默认关的项绿块在左、默认开的在右，一排扫下去左右跳。 */
+  .seg-switch {
+    position: relative; flex: none; width: 52px; height: 30px; min-width: 0;
+    border: 1px solid var(--line); border-radius: 99px;
+    background: #d9d3c6; transition: background .18s, border-color .18s;
+  }
+  .seg-switch .seg-btn {
+    position: absolute; top: 0; bottom: 0; width: 50%; min-width: 0;
+    padding: 0; border: none; border-radius: 0; background: transparent;
+    color: transparent; font-size: 0; box-shadow: none; z-index: 2;
+  }
+  .seg-switch .seg-btn[data-val="false"] { left: 0; }
+  .seg-switch .seg-btn[data-val="true"] { right: 0; }
+  .seg-switch .seg-btn:hover,
+  .seg-switch .seg-btn.active {
+    border: none; background: transparent; color: transparent; box-shadow: none;
+  }
+  .seg-switch::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 22px; height: 22px; border-radius: 99px; background: #fff;
+    box-shadow: 0 1px 3px rgba(90, 70, 40, .30);
+    transition: transform .18s ease;
+  }
+  .seg-switch[data-on="true"] { background: var(--primary); border-color: var(--primary); }
+  .seg-switch[data-on="true"]::after { transform: translateX(22px); }
+  .seg-switch:focus-within { outline: 2px solid var(--primary-soft); outline-offset: 2px; }
+  html[data-appearance="dark"] .seg-switch { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .20); }
   /* 聊天 / Code 两屏切换：填充色就是状态，薄荷绿=聊天窗口，雾蓝=Code 窗口 */
   .context-mode-switch .seg-btn[data-mode="chat"].active { background: var(--primary); border-color: var(--primary); }
   .context-mode-switch .seg-btn[data-mode="code"].active { background: var(--code-accent); border-color: var(--code-accent); }
@@ -1417,7 +1478,18 @@
   *::-webkit-scrollbar-thumb:hover { background: var(--primary); }
   * { scrollbar-width: thin; scrollbar-color: #c9dfd3 transparent; }
   .set-modal-body::-webkit-scrollbar-thumb { border-color: var(--card); }
-  .settings-save-sticky { position: sticky; bottom: 0; z-index: 8; width: 100%; padding: 10px 16px; box-shadow: 0 -8px 18px rgba(96, 74, 40, .08); }
+  .settings-save-sticky { position: sticky; bottom: 0; z-index: 8; width: 100%; padding: 10px 16px; box-shadow: 0 -8px 18px rgba(96, 74, 40, .08); order: 9; }
+
+  /* 设置分组的视觉次序：情境 → 天气 → 做册 → 模型 → 生活 → 反馈。
+     只用 order 排，DOM 顺序与 id 一律不动，脚本取元素照旧。 */
+  .set-group[data-sec="context"] { order: 1; }
+  .set-group[data-sec="weather"] { order: 2; }
+  .set-group[data-sec="summary"] { order: 3; }
+  .set-group[data-sec="model"] { order: 4; margin-top: -8px; }
+  .set-group[data-sec="life"] { order: 5; }
+  .set-group[data-sec="festival"] { order: 6; }
+  .set-group[data-sec="feedback"] { order: 7; }
+  .set-group[data-sec="legacy"] { order: 8; }
 
   .hidden { display: none !important; }
   .toast {
@@ -2304,7 +2376,13 @@
       <button class="set-modal-close" onclick="closeSettingsModal()" title="关闭">×</button>
     </div>
     <div class="set-modal-body">
-      <div class="set-group">
+      <div class="set-nav" id="set-nav">
+        <button type="button" class="set-nav-btn active" data-target="context" onclick="jumpToSetSection('context', this)">情境</button>
+        <button type="button" class="set-nav-btn" data-target="weather" onclick="jumpToSetSection('weather', this)">天气</button>
+        <button type="button" class="set-nav-btn" data-target="summary" onclick="jumpToSetSection('summary', this)">做册</button>
+        <button type="button" class="set-nav-btn" data-target="life" onclick="jumpToSetSection('life', this)">生活</button>
+      </div>
+      <div class="set-group" data-sec="context">
         <h3>情境注入</h3>
         <p class="set-desc">聊天窗口和 Code 窗口共用这一组，切到哪屏就在配哪屏；两屏颜色不一样，一眼看得出在哪边。</p>
         <div class="set-row">
@@ -2318,9 +2396,9 @@
           <div id="context-panel-chat">
             <div class="set-row">
               <span class="set-label">聊天情境</span>
-              <div class="seg" id="injection-enabled-seg">
-                <button class="seg-btn active" data-val="true">开</button>
+              <div class="seg seg-switch" id="injection-enabled-seg" data-on="true">
                 <button class="seg-btn" data-val="false">关</button>
+                <button class="seg-btn active" data-val="true">开</button>
               </div>
             </div>
             <p class="set-tip hidden" id="injection-disabled-tip">当前不带入聊天对话；Code 窗口有自己的开关，不受这里影响。峰谷关照是单独的开关，也不受这里影响。</p>
@@ -2354,15 +2432,15 @@
             </div>
             <div class="set-row">
               <span class="set-label">峰谷关照</span>
-              <div class="seg" id="peak-seg">
-                <button class="seg-btn active" data-val="true">开</button>
+              <div class="seg seg-switch" id="peak-seg" data-on="true">
                 <button class="seg-btn" data-val="false">关</button>
+                <button class="seg-btn active" data-val="true">开</button>
               </div>
             </div>
             <p class="set-tip">只对 DeepSeek 系模型生效：认出当前会话用的模型后，在费用更高的时段自然提醒一句。它和上面的情境开关是两回事，关掉情境也能单独留着。Code 窗口那边由那屏勾选里的「峰谷关照」单独管。</p>
             <div class="set-row">
               <span class="set-label">闲聊窗口</span>
-              <div class="seg" id="casual-injection-seg">
+              <div class="seg seg-switch" id="casual-injection-seg" data-on="false">
                 <button class="seg-btn active" data-val="false">关</button>
                 <button class="seg-btn" data-val="true">开</button>
               </div>
@@ -2381,9 +2459,9 @@
           <div id="context-panel-code" class="hidden">
             <div class="set-row">
               <span class="set-label">Code 窗口注入</span>
-              <div class="seg" id="code-injection-seg">
-                <button class="seg-btn active" data-val="true">开</button>
+              <div class="seg seg-switch" id="code-injection-seg" data-on="true">
                 <button class="seg-btn" data-val="false">关</button>
+                <button class="seg-btn active" data-val="true">开</button>
               </div>
             </div>
             <p class="set-tip hidden" id="code-injection-off-tip">一键关掉后，所有伙伴的 Code 窗口都不带一句话，连峰谷关照也停着。</p>
@@ -2426,12 +2504,12 @@
         </div>
       </div>
 
-      <div class="set-group">
+      <div class="set-group" data-sec="summary">
         <h3>每日做册</h3>
         <p class="set-desc">一天完整结束后，按伙伴分别把前一天的可见对话做成一页，收进加密时光册；内容会交给你选的模型处理。</p>
         <div class="set-row">
           <span class="set-label">自动做册</span>
-          <div class="seg" id="autosum-seg">
+          <div class="seg seg-switch" id="autosum-seg" data-on="false">
             <button class="seg-btn active" data-val="false">关</button>
             <button class="seg-btn" data-val="true">开</button>
           </div>
@@ -2447,28 +2525,12 @@
         <p class="set-tip" id="mood-discovery-tip" aria-live="polite"></p>
         <div class="set-row" id="partner-mood-row">
           <span class="set-label">伙伴心情线</span>
-          <div class="seg" id="partner-mood-seg">
+          <div class="seg seg-switch" id="partner-mood-seg" data-on="false">
             <button class="seg-btn active" data-val="false">关</button>
             <button class="seg-btn" data-val="true">开</button>
           </div>
         </div>
         <p class="set-tip" id="partner-mood-tip">打开后，每天翻篇时会为做册选中的伙伴整理一条「际遇心情线」，跟你的心情线并排回看：它记的是伙伴那天经历了什么（被夸、被谢、被晾、被需要），每个点都带着能回看的证据，猜不出来就不写。自动情绪发现关着时它也不会跑。</p>
-        <div class="set-row" id="xingji-row">
-          <span class="set-label">拾性<small>（实验性）</small></span>
-          <div class="seg" id="xingji-seg">
-            <button class="seg-btn active" data-val="false">关</button>
-            <button class="seg-btn" data-val="true">开</button>
-          </div>
-        </div>
-        <p class="set-tip" id="xingji-tip">实验性功能，默认关。打开后会自动收集：每天翻篇时，拾性从你和伙伴的往来里挑几个瞬间，记成两条线：「一贯的做法」记 ta 反复在做的事，「反常的一刻」记 ta 这次没按平时的样子来。记的时候会拿你写的性格设定对照一下，标出这条是设定里写过的、还是设定里没写但 ta 一贯如此。只记看得见的动作，不猜心理，每条都挂着原话；样本不够时只会标成「还在长」，不会写成结论，宁可缺也不硬凑。</p>
-        <div class="set-row" id="xingji-inject-row">
-          <span class="set-label set-label-sub">把做法接回对话</span>
-          <div class="seg" id="xingji-inject-seg">
-            <button class="seg-btn active" data-val="false">关</button>
-            <button class="seg-btn" data-val="true">开</button>
-          </div>
-        </div>
-        <p class="set-tip" id="xingji-inject-tip">默认关。打开后，每次情境注入会把 ta 那几条一贯的做法写进对话背景，让 ta 照自己平时的样子来。只接做法，「反常的一刻」永远不接——那是记给你看的，不是让 ta 重复的事。关掉情境注入总开关、或把这位伙伴单独屏蔽时，这里也不会生效。</p>
         <div class="set-row" id="boundary-row">
           <span class="set-label">一天何时翻篇</span>
           <select id="boundary-select" class="set-select">
@@ -2490,23 +2552,40 @@
           <div class="summary-agent-picker" id="summary-agent-picker"><span class="set-tip">读取中…</span></div>
         </div>
         <p class="set-tip">这是全局范围，不随日期变化。默认全选；保存后，点击任意日期的「做成一页」只会调用选中的伙伴。</p>
+        <p class="set-divider">实验功能</p>
+        <div class="set-row" id="xingji-row">
+          <span class="set-label">拾性<small>（实验性）</small></span>
+          <div class="seg seg-switch" id="xingji-seg" data-on="false">
+            <button class="seg-btn active" data-val="false">关</button>
+            <button class="seg-btn" data-val="true">开</button>
+          </div>
+        </div>
+        <p class="set-tip" id="xingji-tip">实验性功能，默认关。打开后会自动收集：每天翻篇时，拾性从你和伙伴的往来里挑几个瞬间，记成两条线：「一贯的做法」记 ta 反复在做的事，「反常的一刻」记 ta 这次没按平时的样子来。记的时候会拿你写的性格设定对照一下，标出这条是设定里写过的、还是设定里没写但 ta 一贯如此。只记看得见的动作，不猜心理，每条都挂着原话；样本不够时只会标成「还在长」，不会写成结论，宁可缺也不硬凑。</p>
+        <div class="set-row" id="xingji-inject-row">
+          <span class="set-label set-label-sub">把做法接回对话</span>
+          <div class="seg seg-switch" id="xingji-inject-seg" data-on="false">
+            <button class="seg-btn active" data-val="false">关</button>
+            <button class="seg-btn" data-val="true">开</button>
+          </div>
+        </div>
+        <p class="set-tip" id="xingji-inject-tip">默认关。打开后，每次情境注入会把 ta 那几条一贯的做法写进对话背景，让 ta 照自己平时的样子来。只接做法，「反常的一刻」永远不接——那是记给你看的，不是让 ta 重复的事。关掉情境注入总开关、或把这位伙伴单独屏蔽时，这里也不会生效。</p>
       </div>
 
-      <div class="set-group">
+      <div class="set-group" data-sec="life">
         <h3>生理期记录</h3>
         <p class="set-desc">在日历上记录生理期周期。不想要这个功能就关掉。</p>
         <div class="set-row">
           <span class="set-label">生理期</span>
-          <div class="seg" id="period-seg">
-            <button class="seg-btn active" data-val="true">开</button>
+          <div class="seg seg-switch" id="period-seg" data-on="true">
             <button class="seg-btn" data-val="false">关</button>
+            <button class="seg-btn active" data-val="true">开</button>
           </div>
         </div>
         <p class="set-tip">关闭后日历、添加表单和带进对话的情境里都不会出现生理期，已记的数据会保留。</p>
 
       </div>
 
-      <div class="set-group">
+      <div class="set-group" data-sec="festival">
         <h3>节日配色</h3>
         <p class="set-desc">当天正好是传统节日时，整页会换成那个节日的配色和背景图（主页面与门厅都换）。选「春节」是随时能看的预览，不是真过节。</p>
         <div class="set-row">
@@ -2518,17 +2597,17 @@
         </div>
       </div>
 
-      <div class="set-group">
+      <div class="set-group" data-sec="weather">
         <h3>今日天气</h3>
         <p class="set-desc">打开后，主页今日卡会显示天气；情境注入也打开时，天气会成为伙伴收到的今日情境。关掉后不查询，已选地点会保留。</p>
         <div class="set-row">
           <span class="set-label">今日天气</span>
-          <div class="seg" id="weather-seg">
-            <button class="seg-btn active" data-val="true">开</button>
+          <div class="seg seg-switch" id="weather-seg" data-on="true">
             <button class="seg-btn" data-val="false">关</button>
+            <button class="seg-btn active" data-val="true">开</button>
           </div>
         </div>
-        <div class="set-row">
+        <div class="set-row set-row-stack">
           <span class="set-label">居住地</span>
           <div class="weather-region-selects" id="weather-region-selects">
             <label class="weather-region-field" id="weather-province-field">省份
@@ -2546,24 +2625,26 @@
                 <option value="">先选城市</option>
               </select>
             </label>
+            <button class="btn weather-clear-btn" type="button" onclick="clearWeatherRegion()">清除</button>
           </div>
-          <button class="btn weather-clear-btn" type="button" onclick="clearWeatherRegion()">清除</button>
         </div>
         <p class="set-tip" id="weather-legacy-note"></p>
         <p class="set-tip">天气会按区县中心点查询，精度到区域附近，不代表具体门牌。Open-Meteo 免费查询，无需配置。</p>
         <div class="set-row">
           <span class="set-label">天气提醒</span>
-          <div class="seg" id="weather-alert-seg">
-            <button class="seg-btn active" data-val="true">开</button>
+          <div class="seg seg-switch" id="weather-alert-seg" data-on="true">
             <button class="seg-btn" data-val="false">关</button>
+            <button class="seg-btn active" data-val="true">开</button>
           </div>
         </div>
         <p class="set-tip">只在值得留意时才开口：恶劣天气、大风、明显降温或升温。提醒会在聊天里自然带一句，不发系统通知；同一件事只提一次。</p>
-        <button class="btn" id="weather-test-btn" onclick="testWeather()">测试一下</button>
-        <span class="summary-msg" id="weather-test-msg"></span>
+        <div class="set-row set-row-actions">
+          <button class="btn" id="weather-test-btn" onclick="testWeather()">测试一下</button>
+          <span class="summary-msg" id="weather-test-msg"></span>
+        </div>
       </div>
 
-      <div class="set-group">
+      <div class="set-group" data-sec="model">
         <h3>做册用的模型</h3>
         <p class="set-desc">做成一页要走一次模型，选个顺手的。</p>
         <div class="mc-current" id="mc-current">当前使用：读取中…</div>
@@ -2619,21 +2700,21 @@
           </div>
         </div>
         <div class="mc-actions">
-          <button class="btn primary" id="mc-test-btn" onclick="mcTest()">测试一下</button>
+          <button class="btn" id="mc-test-btn" onclick="mcTest()">测试一下</button>
           <span class="spacer"></span>
           <button class="btn primary" id="mc-save-btn" onclick="mcSave()">保存模型</button>
         </div>
         <p class="mc-test-result" id="mc-test-result"></p>
       </div>
 
-      <div class="set-group">
+      <div class="set-group" data-sec="feedback">
         <h3>反馈</h3>
         <div class="uc-fb-body">
           <button type="button" class="fb-open-btn" id="fb-open-btn">反馈</button>
         </div>
         <div class="uc-fb-note">想说啥用大白话讲，它帮你整理成一份清楚的反馈再提交</div>
       </div>
-      <div class="set-group hidden" id="legacy-migration-group">
+      <div class="set-group hidden" id="legacy-migration-group" data-sec="legacy">
         <h3>从插件版搬数据</h3>
         <p class="set-desc">以前用插件版拾光记记下的日子、待办、时光册和心情，可以搬到这一版来。搬的时候只读旧的，不删也不改；这一版里已经有的文件一个都不覆盖。</p>
         <p class="set-tip" id="legacy-setting-status">正在看看插件版有没有数据…</p>
@@ -7757,8 +7838,22 @@ function deleteSummary(date, agentId, agentName) {
 }
 
 /* ── 设置弹窗 ── */
+function jumpToSetSection(sec, btn) {
+  var body = document.querySelector('.set-modal-body');
+  var group = document.querySelector('.set-group[data-sec="' + sec + '"]');
+  if (!body || !group) return;
+  var delta = group.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 56;
+  body.scrollTo({ top: Math.max(0, delta), behavior: 'smooth' });
+  document.querySelectorAll('#set-nav .set-nav-btn').forEach(function (b) {
+    b.classList.toggle('active', b === btn);
+  });
+}
 function openSettingsModal() {
   document.getElementById('set-modal').hidden = false;
+  var body = document.querySelector('.set-modal-body');
+  if (body) body.scrollTop = 0;
+  var navBtns = document.querySelectorAll('#set-nav .set-nav-btn');
+  navBtns.forEach(function (b, i) { b.classList.toggle('active', i === 0); });
   loadSettings();
   // 设置里那块「从插件版搬数据」每次打开都对一次现状
   checkLegacyMigration();
@@ -7897,6 +7992,10 @@ function segVal(segId) {
 }
 
 function setSeg(segId, val) {
+  var segEl = document.getElementById(segId);
+  if (segEl && segEl.classList.contains('seg-switch')) {
+    segEl.setAttribute('data-on', String(val) === 'true' ? 'true' : 'false');
+  }
   document.querySelectorAll('#' + segId + ' .seg-btn').forEach(function (b) {
     var v = b.getAttribute('data-val') || b.getAttribute('data-mode');
     b.classList.toggle('active', String(v) === String(val));
@@ -8866,6 +8965,10 @@ document.addEventListener('click', function (e) {
     if (seg) {
       seg.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.remove('active'); });
       segBtn.classList.add('active');
+      // 滑动开关把状态放在容器上，点完跟着挪滑块
+      if (seg.classList.contains('seg-switch')) {
+        seg.setAttribute('data-on', segBtn.getAttribute('data-val') === 'true' ? 'true' : 'false');
+      }
       if (seg.id === 'mode-seg') {
         var mode = segBtn.getAttribute('data-mode');
         document.getElementById('mode-tip').textContent = MODE_TIPS[mode] || '';
