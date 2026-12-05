@@ -1,3 +1,5 @@
+import { hookPreStepDelivery } from "./helpers/adapter-harness.js";
+
 // 拾光记 · 注入冲突回归
 // 这一组锁的是几处「两套判定互相踩」的真 bug：
 //   1. 峰谷状态被陈旧的情境状态覆盖 → 关情境→预告→开情境时同一场换班预告报两遍
@@ -456,6 +458,7 @@ function makeAdapterHost(data, { namespace = null, throws = false } = {}) {
     hooks: { onDecision(name, fn) { hooks[name] = fn; } },
   };
   attachInject(ctx, (line) => logs.push(line));
+  hookPreStepDelivery(hooks);
   return { hooks, asked, logs, resourcesTouched };
 }
 

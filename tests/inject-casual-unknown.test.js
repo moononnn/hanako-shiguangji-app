@@ -1,3 +1,5 @@
+import { hookPreStepDelivery } from "./helpers/adapter-harness.js";
+
 // 拾光记 · 闲聊窗口：宿主要不到分区时的放行
 //
 // 背景（2026-10-30 实机定位）：闲聊那类会话，宿主根本不向应用公开身份——
@@ -74,6 +76,7 @@ test("放行：后台/活动会话不是聊天目录，不当闲聊灌情境", a
   await data.updateSettings({ casualInjectionEnabled: true });
   const { ctx, hooks } = makeHost(data);
   attachInject(ctx, () => {});
+  hookPreStepDelivery(hooks);
 
   // 宿主定时整理/巡检的会话落在 agents/<id>/activity/ 下（2026-10-30 实采到一次误注入）
   assert.equal(
@@ -105,6 +108,7 @@ test("放行：分区查不出、开关也没开时，一个字都不注入", as
   await data.addEvent({ title: "闲聊关着不该出现", type: "event", date: "2026-10-30" });
   const { ctx, hooks } = makeHost(data);
   attachInject(ctx, () => {});
+  hookPreStepDelivery(hooks);
 
   const out = await hooks["agent/before-start"](casualPayload("01a18b83-cebe-732c-bcae-d61fbe869e8e"));
   assert.equal(out, undefined, "默认关：判不出分区就照旧跳过");
@@ -117,6 +121,7 @@ test("放行：分区查不出，但用户开了闲聊窗口开关，就按聊�
   await data.updateSettings({ casualInjectionEnabled: true });
   const { ctx, hooks } = makeHost(data);
   attachInject(ctx, () => {});
+  hookPreStepDelivery(hooks);
 
   const out = await hooks["agent/before-start"](casualPayload("01a18b84-aaaa-732c-bcae-d61fbe869e8e"));
   assert.ok(out?.message?.content, "开了开关就该带上");
@@ -130,6 +135,7 @@ test("放行：换一段闲聊会再带一次精简情境（今天是什么日�
   await data.updateSettings({ casualInjectionEnabled: true });
   const { ctx, hooks } = makeHost(data);
   attachInject(ctx, () => {});
+  hookPreStepDelivery(hooks);
 
   const first = await hooks["agent/before-start"](casualPayload("01a18b84-1111-732c-bcae-d61fbe869e8e"));
   assert.ok(first?.message, "第一段开场该带");
@@ -150,6 +156,7 @@ test("放行：能查到 code 的照旧按 Code 处理，宽松判据不吃掉�
   await data.updateSettings({ casualInjectionEnabled: true });
   const { ctx, hooks } = makeHost(data, { namespace: "code" });
   attachInject(ctx, () => {});
+  hookPreStepDelivery(hooks);
 
   const out = await hooks["agent/before-start"](casualPayload("01a18b86-3333-732c-bcae-d61fbe869e8e"));
   const text = out?.message?.content || "";
@@ -189,6 +196,7 @@ test("超时：宿主没答上来时，这轮不注入，也不按聊天档放�
   await data.updateSettings({ casualInjectionEnabled: true });
   const { ctx, hooks } = makeTimeoutHost(data);
   attachInject(ctx, () => {});
+  hookPreStepDelivery(hooks);
 
   const out = await hooks["agent/before-start"](casualPayload("01a18b91-4444-732c-bcae-d61fbe869e8e"));
   assert.equal(out, undefined, "宿主没答上来时，宁可这一轮不带，也不能猜它是闲聊");
@@ -218,6 +226,7 @@ test("超时：按 id 查失败、按 path 查回 code 时，照旧按 Code 精�
     hooks: { onDecision(name, fn) { hooks[name] = fn; } },
   };
   attachInject(ctx, () => {});
+  hookPreStepDelivery(hooks);
 
   const out = await hooks["agent/before-start"](casualPayload("01a18b92-5555-732c-bcae-d61fbe869e8e"));
   const text = out?.message?.content || "";
@@ -266,6 +275,7 @@ test("回错对象：宿主回的会话不是所问那个时，这轮不注入�
     hooks: { onDecision(name, fn) { hooks[name] = fn; } },
   };
   attachInject(ctx, () => {});
+  hookPreStepDelivery(hooks);
 
   const out = await hooks["agent/before-start"](casualPayload("01a18b93-6666-732c-bcae-d61fbe869e8e"));
   assert.equal(out, undefined, "宿主回错对象时宁可不注入，也不能当成闲聊放行");

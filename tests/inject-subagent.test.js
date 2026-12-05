@@ -1,3 +1,5 @@
+import { hookPreStepDelivery } from "./helpers/adapter-harness.js";
+
 // 拾光记 · 子代理会话注入测试
 // 宿主把子代理的会话落在 agents/<伙伴>/subagent-sessions/<kind>/ 下，
 // 那条路上的对话是派出去干活的，不该收到「今日时光」这类情境注入。
@@ -78,6 +80,7 @@ test("适配层：子代理会话一句都不注入，也不去问宿主要快�
   await data.addEvent({ title: "子代理不该看见的日子", type: "event", date: "2026-10-26" });
   const { ctx, hooks, asked } = makeHost(data);
   attachInject(ctx, () => {});
+  hookPreStepDelivery(hooks);
 
   const out = await hooks["agent/before-start"]({
     session: { sessionId: "01a176aa-1111-2222-3333-444455556666", sessionPath: SUBAGENT_PATH },
@@ -93,6 +96,7 @@ test("适配层：同一套钩子，普通会话照样拿到今日时光", async
   const data = makeData("subagent-home");
   const { ctx, hooks } = makeHost(data);
   attachInject(ctx, () => {});
+  hookPreStepDelivery(hooks);
 
   const out = await hooks["agent/before-start"]({
     session: {

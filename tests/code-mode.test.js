@@ -1,3 +1,5 @@
+import { hookPreStepDelivery } from "./helpers/adapter-harness.js";
+
 // 拾光记 · Code 页注入测试
 // 覆盖：项目清单归一化、Code 页精简文案、总闸与单项开关、普通窗口不受影响、会话分区判断。
 
@@ -511,6 +513,7 @@ test("适配层：session:get 说是 Code 页，就把精简那套接上", async
     hooks: { onDecision(name, fn) { hooks[name] = fn; } },
   };
   attachInject(ctx, () => {});
+  hookPreStepDelivery(hooks);
   const out = await hooks["agent/before-start"]({
     session: { sessionId: "adapter-code-session", sessionPath: "D:/hana/agents/hanako/sessions/a.jsonl" },
     model: { provider: "openai", id: "gpt-5.6" },
