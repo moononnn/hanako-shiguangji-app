@@ -52,7 +52,6 @@ import {
   resolveDayMessages,
   extractMessageText,
 } from "../lib/day-summary.js";
-import { selectRecentSummaries } from "../lib/recent-summaries.js";
 import {
   CODE_INJECTION_ITEMS,
   CODE_INJECT_MODES,
@@ -592,7 +591,6 @@ function publicSettings(s) {
     dayBoundaryHour: normalizeBoundaryHour(s.dayBoundaryHour),
     summaryAgentIds: normalizeSummaryAgentIds(s.summaryAgentIds),
     summaryAgents: listSummaryAgents(AGENTS_DIR),
-    summaryShared: s.summaryShared === true,
     showPeriod: s.showPeriod !== false,
     festivalThemePreview: s.festivalThemePreview === "chunjie" ? "chunjie" : "",
     weatherEnabled: s.weatherEnabled !== false,
@@ -1275,15 +1273,7 @@ export default function registerRoutes(app, ctx) {
         return c.json({ ok: true, enabled: false, text: "情境注入已关闭，伙伴当前收不到今日时光。" });
       }
       const now = new Date();
-      const currentAgentId = resolveSummaryAgentId(AGENTS_DIR, requestAgentId(c));
       const userName = readHanaUserName() || "对方";
-      const recent = selectRecentSummaries(data.listSummaryEntries(), {
-        now,
-        boundaryHour: settings.dayBoundaryHour,
-        currentAgentId,
-        shared: settings.summaryShared === true,
-        userName,
-      });
       const periods = settings.showPeriod === false
         ? []
         : data.periodsWithDayOn(now).filter((p) => !p.predicted).map((p) => p.event);
@@ -1312,13 +1302,7 @@ export default function registerRoutes(app, ctx) {
         periods,
         isWorkday: isWorkday(now),
         todosDue: filterDueTodos(data.listEvents(), now),
-        recentSummaries: recent.entries,
-        recentSummaryOptions: {
-          currentAgentId,
-          shared: settings.summaryShared === true,
-          proactiveDate: finishedLifeDayKey(now, settings.dayBoundaryHour),
-          userName,
-        },
+        userName,
         weather,
         includeTime: settings.injectMode !== "economical",
         force: true,
@@ -1433,7 +1417,6 @@ export default function registerRoutes(app, ctx) {
           ? null
           : normalizeSummaryAgentIds(body.summaryAgentIds);
       }
-      if (body.summaryShared !== undefined) patch.summaryShared = !!body.summaryShared;
       if (body.dayBoundaryHour !== undefined) {
         const v = +body.dayBoundaryHour;
         if (![0, 2, 4].includes(v)) return c.json({ ok: false, error: "翻篇时刻只能选午夜、凌晨 2 点或凌晨 4 点" });
@@ -1541,7 +1524,6 @@ export default function registerRoutes(app, ctx) {
       currentLifeDay: lifeDayKey(new Date(), boundary),
       hasTargetSummary: getData().hasSummary(targetDate),
       boundaryHour: boundary,
-      summaryShared: settings.summaryShared === true,
     });
   });
 

@@ -72,7 +72,7 @@ test("Code 页注入项：缺省带时间和峰谷，写坏的键不认，布尔
   assert.equal(merged.weather, true);
   assert.equal(merged.todos, false);
   assert.equal(merged.peak, false, "亲手关掉的项不能被默认值盖回来");
-  assert.equal(merged.archive, false);
+  assert.equal("archive" in merged, false, "近期动态已从清单移除");
   assert.equal(merged.time, true, "时间跟其它块一样在清单里，默认带着");
   assert.equal("bogus" in merged, false, "清单外的键不该被存下去");
 
@@ -132,7 +132,7 @@ test("Code 页的峰谷文案与聊天窗口逐字一致（开场 / 预告 / 补
     // 固定语气序号，否则三句变体随机取一条，无法逐字比
     const notice = { ...raw, toneIndex: 1 };
     const shared = buildDeepSeekContext(notice, "小满");
-    const base = { now: FIXED_NOW, force: true, deepseekNotice: notice, recentSummaryOptions: { userName: "小满" } };
+    const base = { now: FIXED_NOW, force: true, deepseekNotice: notice, userName: "小满" };
     const pickPeak = (text) => String(text || "").split("\n").find((line) => line.startsWith("【模型峰谷关照】")) || "";
     const chat = pickPeak(buildInjectionText(base));
     const code = pickPeak(buildInjectionText({ ...base, codeMode: true }));

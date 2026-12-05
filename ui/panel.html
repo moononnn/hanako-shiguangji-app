@@ -2540,14 +2540,6 @@
           </select>
         </div>
         <div class="set-row">
-          <span class="set-label">近期动态</span>
-          <div class="seg" id="summary-shared-seg">
-            <button class="seg-btn active" data-val="false">各自保留</button>
-            <button class="seg-btn" data-val="true">共享动态</button>
-          </div>
-        </div>
-        <p class="set-tip">默认每个伙伴只带自己的最近三天；打开后，近期做好的页面才会让其他伙伴也看到。更早的内容只在话题相关时带入。</p>
-        <div class="set-row">
           <span class="set-label">做册伙伴</span>
           <div class="summary-agent-picker" id="summary-agent-picker"><span class="set-tip">读取中…</span></div>
         </div>
@@ -8069,7 +8061,6 @@ var CODE_ITEM_FALLBACK = [
   { id: 'weather', label: '窗外天气' },
   { id: 'special', label: '今天是什么日子' },
   { id: 'todos', label: '今日待办' },
-  { id: 'archive', label: '近期动态' },
   { id: 'xingji', label: '拾性的做法' }
 ];
 var codeInjectionItemOptions = CODE_ITEM_FALLBACK.slice();
@@ -8586,7 +8577,6 @@ function loadSettings() {
     setSeg('code-interval-seg', s.codeInjectIntervalHours || 4);
     syncCodeModeUi(s.codeInjectMode || 'balanced');
     syncContextModeUi(contextMode);
-    setSeg('summary-shared-seg', s.summaryShared === true);
     var boundary = document.getElementById('boundary-select');
     boundary.value = String(s.dayBoundaryHour == null ? 4 : s.dayBoundaryHour);
     refreshOneSelect('boundary-select');
@@ -8672,7 +8662,6 @@ function saveAllSettings() {
     codeInjectMode: segVal('code-mode-seg') || 'balanced',
     codeInjectIntervalHours: +segVal('code-interval-seg'),
     dayBoundaryHour: +document.getElementById('boundary-select').value,
-    summaryShared: segVal('summary-shared-seg') === 'true',
     showPeriod: segVal('period-seg') === 'true',
     festivalThemePreview: segVal('festival-theme-seg') || '',
     weatherEnabled: segVal('weather-seg') !== 'false',

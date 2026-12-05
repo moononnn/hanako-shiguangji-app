@@ -35,7 +35,6 @@ import {
 import { normalizeReminderTime, normalizeTodoReminderWindow, formatTodoReminderWindow, parseTodoReminderText } from "../lib/todo-time.js";
 import { parseUserNames, readHanaUserName } from "../lib/user-name.js";
 import {
-  formatRecentSummaries,
   recentLifeDayKeys,
   selectRecentSummaries,
 } from "../lib/recent-summaries.js";
@@ -519,7 +518,7 @@ test("注入文本：DeepSeek 峰谷关照要求闲聊也硬带一句", () => {
       nextBoundary: { at: "12:00", periodLabel: "谷时段" },
       toneIndex: 0,
     },
-    recentSummaryOptions: { userName: "小满" },
+    userName: "小满",
   });
   assert.ok(text.includes("DeepSeek 系模型"), text);
   assert.ok(text.includes("高峰时段"), text);
@@ -779,9 +778,6 @@ test("生活日总结：按伙伴分组且近期默认不跨伙伴", async () =>
   });
   assert.ok(sharedView.entries.some((entry) => entry.agentId === "partner-two"), "共享模式应包含其他伙伴近期动态");
   assert.ok(sharedView.entries.some((entry) => entry.expanded && entry.date === "2026-08-20"), "相关旧档案应按需展开");
-  const text = formatRecentSummaries(sharedView.entries, { currentAgentId: "hanako", shared: true });
-  assert.ok(text.includes("另一位伙伴"));
-  assert.ok(text.includes("近期回忆"));
 });
 
 test("生活日总结：没有可靠伙伴身份时默认不注入", () => {
@@ -789,90 +785,6 @@ test("生活日总结：没有可靠伙伴身份时默认不注入", () => {
   const result = selectRecentSummaries(entries, { now: new Date(2026, 7, 30, 10), boundaryHour: 4 });
   assert.deepEqual(result.entries, []);
   assert.deepEqual(recentLifeDayKeys(new Date(2026, 7, 30, 10), 4), ["2026-08-29", "2026-08-28", "2026-08-27"]);
-});
-
-test("生活日总结：同日跨窗口时明确区分上一生活日与前一个对话框", () => {
-  const text = buildInjectionText({
-    now: new Date(2026, 7, 31, 23, 27),
-    recentSummaries: [
-      { date: "2026-08-30", agentId: "hanako", agentName: "小花", text: "一起把日历整理好了" },
-      { date: "2026-08-29", agentId: "hanako", agentName: "小花", text: "之前一起做过一个插件" },
-    ],
-    recentSummaryOptions: { currentAgentId: "hanako", shared: false, proactiveDate: "2026-08-30" },
-  });
-  assert.ok(text.includes("【历史档案｜生活日 2026-08-30】"));
-  assert.ok(text.includes("一起把日历整理好了"));
-  assert.ok(text.includes("【近期回忆】"));
-  assert.ok(text.includes("每条事实的日期以行首的绝对日期为准"));
-  assert.ok(text.includes("档案只包含正文明确写出的事实"));
-  assert.ok(text.includes("代码注释、模型自身记忆、当前会话或其他窗口里的事实都不能补写进这份档案"));
-  assert.ok(text.includes("当前对话的自然日期是 2026-08-31"));
-  assert.ok(text.includes("当前自然日内的前一个对话框仍属于 2026-08-31"));
-  assert.ok(text.includes("日期硬约束适用于所有可见回复和 MOOD"));
-  assert.ok(text.includes("上下文里标为“今天”或只写“凌晨/清晨/今早/上午/刚才”的事实，在没有更早绝对日期证据时按 2026-08-31 归属"));
-  assert.ok(text.includes("当前自然日内已经发生的这些事项，哪怕跨夜、熬夜或来自前一个对话框，也不能改称“昨晚/昨天”"));
-  assert.ok(text.includes("窗口先后不等于日期变化"));
-  assert.ok(text.includes("不要凭窗口顺序使用“昨天”；只有当前自然日期与事实日期的关系明确表示“昨天”时才这样说"));
-  assert.ok(text.includes("日期拿不准就用绝对日期或“今天早些时候/前一个对话框”"));
-  assert.ok(text.includes("明确属于生活日 2026-08-30、且确实写在档案正文里的事"));
-  assert.ok(text.includes("如果当前话题无关，不要为了证明记得而硬提"));
-  assert.ok(text.includes("这段已经收好的生活有被记住"));
-  assert.ok(!text.includes("档案正文中的“昨天/今天”等相对日期词，也以这个生活日日期为准"));
-  assert.ok(!text.includes("以这个生活日日期为准"));
-  assert.ok(!text.includes("档案中的时间以 2026-08-30 为准"));
-  assert.ok(!text.includes("当前日期未提供"));
-  assert.ok(text.indexOf("2026-08-30：一起把日历整理好了") < text.indexOf("当前对话的自然日期是 2026-08-31"));
-  assert.ok(!text.includes("【昨日回望】"));
-  assert.ok(!text.includes("昨天的时光有被收好"));
-});
-
-test("生活日总结：同日新窗口不会把当前日期的工作说成昨天", () => {
-  const text = buildInjectionText({
-    now: new Date("2026-09-06T19:33:00+08:00"),
-    recentSummaries: [
-      { date: "2026-09-05", agentId: "hanako", agentName: "小花", text: "上一生活日的历史记录，今天拍板的刻度和心情线不在这里" },
-    ],
-    recentSummaryOptions: { currentAgentId: "hanako", proactiveDate: "2026-09-05", userName: "小满" },
-    force: true,
-  });
-  assert.ok(text.includes("当前对话的自然日期是 2026-09-06"));
-  assert.ok(text.includes("档案只包含正文明确写出的事实，代码注释、模型自身记忆、当前会话或其他窗口里的事实都不能补写进这份档案"));
-  assert.ok(text.includes("当前自然日内的前一个对话框仍属于 2026-09-06"));
-  assert.ok(text.includes("日期硬约束适用于所有可见回复和 MOOD"));
-  assert.ok(text.includes("上下文里标为“今天”或只写“凌晨/清晨/今早/上午/刚才”的事实，在没有更早绝对日期证据时按 2026-09-06 归属"));
-  assert.ok(text.includes("当前自然日内已经发生的这些事项，哪怕跨夜、熬夜或来自前一个对话框，也不能改称“昨晚/昨天”"));
-  assert.ok(text.includes("不要凭窗口顺序使用“昨天”；只有当前自然日期与事实日期的关系明确表示“昨天”时才这样说"));
-  assert.ok(text.includes("日期拿不准就用绝对日期或“今天早些时候/前一个对话框”"));
-  assert.ok(!text.includes("上一个聊天窗口不属于这份档案"));
-});
-
-test("日期语义：今天清晨的外部记忆不能在 MOOD 里变成昨晚", () => {
-  const text = buildInjectionText({
-    now: new Date("2026-09-07T08:05:00+08:00"),
-    recentSummaries: [
-      { date: "2026-09-06", agentId: "hanako", agentName: "小花", text: "2026-09-06 的历史档案" },
-    ],
-    recentSummaryOptions: { currentAgentId: "hanako", proactiveDate: "2026-09-06", userName: "小满" },
-    force: true,
-  });
-  assert.ok(text.includes("当前对话的自然日期是 2026-09-07"));
-  assert.ok(text.includes("日期硬约束适用于所有可见回复和 MOOD"));
-  assert.ok(text.includes("自然日期：2026-09-07；当前时刻：08:05"));
-  assert.ok(text.includes("上下文里标为“今天”或只写“凌晨/清晨/今早/上午/刚才”的事实，在没有更早绝对日期证据时按 2026-09-07 归属"));
-  assert.ok(text.includes("不能改称“昨晚/昨天”"));
-  assert.ok(!text.includes("以这个生活日日期为准"));
-});
-
-test("注入文本：旧总结调用方也使用带日期的生活日标签", () => {
-  const text = buildInjectionText({
-    now: new Date(2026, 7, 31, 23, 27),
-    summary: { date: "2026-08-30", text: "旧调用方的总结" },
-    force: true,
-  });
-  assert.ok(text.includes("已收好的生活日回顾｜2026-08-30：旧调用方的总结"));
-  assert.ok(text.includes("当前对话的自然日期是 2026-08-31"));
-  assert.ok(text.includes("当前自然日内的前一个对话框仍属于 2026-08-31"));
-  assert.ok(!text.includes("昨日回顾："));
 });
 
 test("后台总结任务：加密持久化、状态更新和重启读取", async () => {
@@ -1598,11 +1510,10 @@ test("数据层：加密文件里没有明文事件", async () => {
 });
 
 // ── 生理期开关（设置层） ──
-test("设置：默认生理期开启、近期总结不共享、自动情绪走轻量档", () => {
+test("设置：默认生理期开启、自动情绪走轻量档", () => {
   const ud = new UserData(tmpDir("set1"));
   const s = ud.getSettings();
   assert.equal(s.showPeriod, true, "默认应开启生理期记录");
-  assert.equal(s.summaryShared, false, "近期总结默认不应跨伙伴共享");
   assert.equal(s.summaryAgentIds, null, "默认应总结所有伙伴");
   assert.equal(s.injectionEnabled, true, "默认应开启情境注入");
   assert.equal(s.weatherEnabled, true, "默认应保留天气能力");
@@ -1658,7 +1569,7 @@ test("设置：旧版已移除的2小时档读取时回退到默认4小时", asy
     value.injectIntervalHours = 2;
   });
   assert.equal(new UserData(d).getSettings().injectIntervalHours, 4);
-  await new UserData(d).updateSettings({ summaryShared: true });
+  await new UserData(d).updateSettings({ weatherEnabled: true });
   assert.equal(new UserData(d).getSettings().injectIntervalHours, 4, "保存其他设置后也不能把旧档位带回来");
 });
 
@@ -1675,16 +1586,6 @@ test("设置：天气重新开启时让旧缓存失效，下一次主页查询�
   const cache = ud.getWeatherCache();
   assert.equal(cache.fetchedAt, 0, "天气重新开启后不应继续把旧缓存当作新鲜天气");
   assert.equal(cache.result.line, "旧天气", "失效只清时间，不破坏缓存回退内容");
-});
-
-test("设置：近期总结共享开关能跨实例持久化", async () => {
-  const d = tmpDir("set-summary-shared");
-  const ud = new UserData(d);
-  await ud.updateSettings({ summaryShared: true });
-  const ud2 = new UserData(d);
-  assert.equal(ud2.getSettings().summaryShared, true);
-  await ud2.updateSettings({ summaryShared: false });
-  assert.equal(new UserData(d).getSettings().summaryShared, false);
 });
 
 test("自动情绪发现状态：跨实例保存且不把日期明文写出", async () => {

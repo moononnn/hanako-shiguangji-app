@@ -301,7 +301,7 @@ test("Code 页与聊天窗口共用同一份峰谷文案（人格、朋友视角
   const pickPeakLine = (text) => String(text || "").split("\n").find((line) => line.startsWith("【模型峰谷关照】")) || "";
   const shared = buildDeepSeekContext(notice, "小满");
   const now = local(11, 56);
-  const options = { now, force: true, deepseekNotice: notice, recentSummaryOptions: { userName: "小满" } };
+  const options = { now, force: true, deepseekNotice: notice, userName: "小满" };
 
   const chatLine = pickPeakLine(buildInjectionText(options));
   const codeLine = pickPeakLine(buildInjectionText({ ...options, codeMode: true }));

@@ -421,10 +421,6 @@ test("路由：每日总结按伙伴保存、读取与单独删除", () => {
     const all = await list.handler({ json(value) { return value; } });
     if (all.summaries.length !== 2) throw new Error("按伙伴档案数量不对");
     if (!all.summaries.some((item) => item.agentId === "hanako")) throw new Error("hanako 档案缺失");
-    const setting = await settingsPost.handler({ req: { async json() { return { summaryShared: true }; } }, json(value) { return value; } });
-    if (!setting.ok || setting.settings.summaryShared !== true) throw new Error("共享开关保存失败");
-    const settingRead = await settingsGet.handler({ json(value) { return value; } });
-    if (settingRead.settings.summaryShared !== true) throw new Error("共享开关回读失败");
     const removed = await del.handler({
       req: { param(name) { return name === "date" ? "2026-08-29" : ""; }, url: "http://localhost/api/summaries/2026-08-29?agentId=hanako" },
       json(value) { return value; },
@@ -432,7 +428,7 @@ test("路由：每日总结按伙伴保存、读取与单独删除", () => {
     if (!removed.ok) throw new Error("单独删除失败");
     const after = await list.handler({ json(value) { return value; } });
     if (after.summaries.length !== 1 || after.summaries[0].agentId !== "partner-two") throw new Error("单独删除误伤其他伙伴");
-    console.log(JSON.stringify({ count: all.summaries.length, remaining: after.summaries[0].agentId, shared: settingRead.settings.summaryShared }));
+    console.log(JSON.stringify({ count: all.summaries.length, remaining: after.summaries[0].agentId }));
   `;
   const result = spawnSync(process.execPath, ["--input-type=module", "-e", childCode], {
     encoding: "utf8",
@@ -441,7 +437,6 @@ test("路由：每日总结按伙伴保存、读取与单独删除", () => {
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.match(result.stdout, /"count":2/);
   assert.match(result.stdout, /"remaining":"partner-two"/);
-  assert.match(result.stdout, /"shared":true/);
 });
 
 test("路由：整理一天时按伙伴调用模型并分别归档", () => {
@@ -1382,7 +1377,6 @@ test("时光册：入口与日历多选控件统一使用做册文案", async ()
   assert.match(html, /data-mode="economical">适时</);
   assert.match(html, /data-mode="balanced">相伴</);
   assert.match(html, /data-mode="always">常在</);
-  assert.match(html, /id="summary-shared-seg"/);
   assert.match(html, /id="summary-agent-picker"/);
   assert.ok(script, "页面主脚本应包含时光册逻辑");
   assert.match(script, /function summaryDomKey/);

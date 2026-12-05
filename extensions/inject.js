@@ -16,10 +16,9 @@ import {
   decideWeatherMention,
   weatherFactKey,
 } from "../lib/inject.js";
-import { selectRecentSummaries } from "../lib/recent-summaries.js";
 import { getBuiltinFestivals, isWorkday } from "../lib/festivals.js";
 import { getFestivalHintPool, pickFestivalHint, didMentionFestival } from "../lib/festival-hints.js";
-import { finishedLifeDayKey, lifeDayKey, resolveSummaryAgentId } from "../lib/day-summary.js";
+import { lifeDayKey } from "../lib/day-summary.js";
 import { readHanaUserName, resolveHanaUserName } from "../lib/user-name.js";
 import { pickInjectableEntries } from "../lib/xingji.js";
 import {
@@ -682,23 +681,10 @@ export default function registerShiguangjiInject(pi) {
         break;
       }
 
-      // 近期总结：先按当前伙伴身份做权限过滤，再取最近 3 个已结束生活日；
-      // 更老档案只在当前话题有词汇关联时渐进式展开。没有可靠身份时默认不带任何总结。
-      const summaryAgentId = resolveSummaryAgentId(getAgentsDir(), currentAgentId);
       // App 里碰不到 Hana 家目录，称呼要先走宿主资源接口取一次（内部带缓存）。
       // 这里不阻塞本轮注入：后台去读，读到了下一轮就是真名，读不到继续用「对方」。
       void resolveHanaUserName(ctx).catch(() => "");
       const userName = readHanaUserName() || "对方";
-      const recent = casualNewSegment
-        ? { entries: [] }
-        : selectRecentSummaries(data.listSummaryEntries(), {
-            now,
-            boundaryHour: settings.dayBoundaryHour,
-            currentAgentId: summaryAgentId,
-            shared: settings.summaryShared === true,
-            userName,
-            prompt: extractPrompt(event),
-          });
 
       // 天气：同步读缓存（刷新由定时器/预热补，不阻塞注入）；没配置/没缓存就 null。
       // 聊天窗口可以单独不带窗外天气；它关着就不读也不预取，下一轮直接跳过。
@@ -731,14 +717,6 @@ export default function registerShiguangjiInject(pi) {
         periods,
         isWorkday: workday,
         todosDue: todos,
-        summary: null,
-        recentSummaries: recent.entries,
-        recentSummaryOptions: {
-          currentAgentId: summaryAgentId,
-          shared: settings.summaryShared === true,
-          proactiveDate: finishedLifeDayKey(now, settings.dayBoundaryHour),
-          userName,
-        },
         weather: weatherForInjection,
         xingjiEntries,
         deepseekNotice: deepseekDecision.notice,
@@ -813,8 +791,8 @@ export default function registerShiguangjiInject(pi) {
           ].filter(Boolean).join("+"),
           deepseekNotice: deepseekForced,
           weatherAlert: weatherAlertForced,
-          summaryCount: recent.entries.length,
-          summaryExpanded: recent.expanded,
+          summaryCount: 0,
+          summaryExpanded: false,
         },
         },
       };
@@ -916,18 +894,6 @@ function decideCodeModeInjection({ data, settings, now, sessionId, currentAgentI
   const todos = items.todos ? filterDueTodos(data.listEvents(), now) : [];
   const weather = items.weather ? readFreshWeather(data, settings, now) : null;
   const userName = readHanaUserName() || "对方";
-  const summaryAgentId = items.archive ? resolveSummaryAgentId(getAgentsDir(), currentAgentId) : "";
-  // Code 页不做话题关联展开，也不请人做「历史档案」那套日期推演：只带最近几天，够用就收。
-  const recent = items.archive
-    ? selectRecentSummaries(data.listSummaryEntries(), {
-        now,
-        boundaryHour: settings.dayBoundaryHour,
-        currentAgentId: summaryAgentId,
-        shared: settings.summaryShared === true,
-        userName,
-        prompt: "",
-      })
-    : { entries: [], expanded: false };
   const xingjiEntries = items.xingji && settings.xingjiInjectionEnabled === true && currentAgentId
     ? pickInjectableEntries(data.getXingjiProfile(currentAgentId))
     : [];
@@ -942,13 +908,7 @@ function decideCodeModeInjection({ data, settings, now, sessionId, currentAgentI
     periods,
     isWorkday: workday,
     todosDue: todos,
-    recentSummaries: recent.entries,
-    recentSummaryOptions: {
-      currentAgentId: summaryAgentId,
-      shared: settings.summaryShared === true,
-      proactiveDate: finishedLifeDayKey(now, settings.dayBoundaryHour),
-      userName,
-    },
+    userName,
     xingjiEntries,
     weather: weatherForInjection,
     deepseekNotice: peakDecision.notice,
@@ -1020,7 +980,6 @@ function buildCodeContextKey(settings = {}, codeConfig = {}) {
     items: codeConfig.items || {},
     boundaryHour: settings.dayBoundaryHour,
     showPeriod: settings.showPeriod !== false,
-    summaryShared: settings.summaryShared === true,
     weatherEnabled: settings.weatherEnabled !== false,
     weatherLocation: settings.weatherLocation || "",
     xingjiInjectionEnabled: settings.xingjiInjectionEnabled === true,
@@ -1033,7 +992,6 @@ function buildInjectionContextKey(settings = {}) {
     intervalHours: settings.injectIntervalHours || 4,
     boundaryHour: settings.dayBoundaryHour,
     showPeriod: settings.showPeriod !== false,
-    summaryShared: settings.summaryShared === true,
     weatherEnabled: settings.weatherEnabled !== false,
     weatherLocation: settings.weatherLocation || "",
     injectionDisabledAgentIds: Array.isArray(settings.injectionDisabledAgentIds)
@@ -1078,23 +1036,9 @@ function readFreshWeather(data, settings, now) {
   return null;
 }
 
-function getAgentsDir() {
-  const hanaHome = process.env.HANA_HOME || path.join(os.homedir(), ".hanako");
-  return path.join(hanaHome, "agents");
-}
-
 function dateKeyOf(d) {
   const pad2 = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-}
-
-function extractPrompt(event) {
-  const value = event?.prompt ?? event?.message?.content ?? event?.text ?? "";
-  if (typeof value === "string") return value.slice(0, 2000);
-  if (Array.isArray(value)) {
-    return value.map((part) => typeof part === "string" ? part : part?.text || "").join(" ").slice(0, 2000);
-  }
-  return "";
 }
 
 export function resolveCurrentModel(event, ctx, sessionId = "", agentId = "") {

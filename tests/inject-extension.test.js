@@ -486,7 +486,7 @@ test("扩展：情境强制刷新时同一天气在可见冷却内不重复", as
     assert.ok(first?.message, "首次情境仍应注入");
     assert.ok(first.message.content.includes("【窗外】阴天，18°C"), first.message.content);
 
-    await data.updateSettings({ summaryShared: true });
+    await data.updateSettings({ dayBoundaryHour: 2 });
     const sameFact = pi._handlers["before_agent_start"]({}, ctx);
     assert.ok(sameFact?.message, "设置变化仍应刷新其他情境");
     assert.ok(!sameFact.message.content.includes("窗外"), sameFact.message.content);

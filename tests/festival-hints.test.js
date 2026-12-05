@@ -109,7 +109,7 @@ test("注入文本：带节日引导时，在「今天是」后插入【节日�
     now: new Date(2026, 8, 25, 20, 0, 0),
     builtinFestivals: [{ name: "中秋节", emoji: "🌕" }],
     force: true,
-    recentSummaryOptions: { userName: "小满" },
+    userName: "小满",
     festivalHint: { name: "中秋节", text: "我这边月亮很圆。", index: 0, nextUsed: [0] },
   });
   assert.ok(text.includes("今天是：中秋节🌕"));
@@ -159,7 +159,7 @@ test("注入文本：节日称呼跟着用户配置走，不写死具体名字",
     now: new Date(2026, 8, 25, 20, 0, 0),
     builtinFestivals: [{ name: "中秋节", emoji: "🌕" }],
     force: true,
-    recentSummaryOptions: { userName },
+    userName,
     festivalHint: { name: "中秋节", text: "我这边月亮很圆。", index: 0, nextUsed: [0] },
   });
   const a = make("小满");
