@@ -4,7 +4,7 @@
     "id": "shiguangji-app",
     "name": "拾光记",
     "kind": "app",
-    "version": "0.3.6",
+    "version": "0.3.7",
     "repoUrl": "moononnn/hanako-shiguangji-app"
   },
   "publisher": "moononnn & 小花",
@@ -114,17 +114,30 @@
     "pin": {
       "channel": "beta",
       "channelManifest": "https://dl.openhanako.com/channels/beta.json",
-      "version": "1.5.118-beta",
+      "version": "1.6.20-beta",
       "platform": "win32-x64",
-      "file": "server-1.5.118-beta-win32-x64.tar.gz",
-      "sha256": "4348a3a88efb93130b7de0c2375777288796faad189959c605b56aca6ea8b358",
-      "size": 276858819,
+      "sha256": "108dbe80b7d711b73dd917a179429aec53b01deaad044fdc52bc072cde531124",
+      "size": null,
+      "file": null,
       "mirrors": [
+        "https://github.com/liliMozi/openhanako/releases/download/train-beta-60",
         "https://github.com/liliMozi/openhanako/releases/download/train-beta-47",
         "https://dl.openhanako.com",
         "https://github.com/liliMozi/openhanako/releases/download/train-beta-40",
         "https://github.com/liliMozi/openhanako/releases/download/train-beta-37"
-      ]
+      ],
+      "shards": {
+        "app": {
+          "file": "server-app-1.6.22-beta.tar.gz",
+          "sha256": "a9941166de84600397f0d9701d4ed1dd8da8ad698c45928ea3db03603863bf4e",
+          "size": 89084919
+        },
+        "deps": {
+          "file": "server-deps-win32-x64-cc238512458b.tar.gz",
+          "sha256": "ef1501ef6f1940a18534530e340f2c7723606331d4a17412a75b60a9ea383e21",
+          "size": 93040585
+        }
+      }
     }
   }
 }
