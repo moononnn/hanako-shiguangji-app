@@ -599,6 +599,7 @@ function publicSettings(s) {
     weatherIntervalHours: s.weatherIntervalHours || 3,
     weatherAlertEnabled: s.weatherAlertEnabled !== false,
     deepseekPeakEnabled: s.deepseekPeakEnabled !== false,
+    periodRepeatGuardEnabled: s.periodRepeatGuardEnabled === true,
     // 闲聊窗口：默认关，打开后那边也会带今日情境。
     casualInjectionEnabled: s.casualInjectionEnabled === true,
     // 闲聊窗口里单独不带情境的伙伴（只有伙伴 ID）。
@@ -1431,6 +1432,7 @@ export default function registerRoutes(app, ctx) {
       if (body.chatWeatherEnabled !== undefined) patch.chatWeatherEnabled = !!body.chatWeatherEnabled;
       if (body.weatherAlertEnabled !== undefined) patch.weatherAlertEnabled = !!body.weatherAlertEnabled;
       if (body.deepseekPeakEnabled !== undefined) patch.deepseekPeakEnabled = !!body.deepseekPeakEnabled;
+      if (body.periodRepeatGuardEnabled !== undefined) patch.periodRepeatGuardEnabled = !!body.periodRepeatGuardEnabled;
       if (body.casualInjectionEnabled !== undefined) patch.casualInjectionEnabled = !!body.casualInjectionEnabled;
       if (body.casualInjectionDisabledAgentIds !== undefined) {
         if (body.casualInjectionDisabledAgentIds !== null && !Array.isArray(body.casualInjectionDisabledAgentIds)) {
