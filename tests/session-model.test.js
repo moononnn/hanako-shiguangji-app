@@ -307,3 +307,25 @@ test("resources 正门：会话根跟着 HANA_HOME 走，不写死用户主目�
     else process.env.HANA_HOME = previous;
   }
 });
+
+test("resources 正门：App 数据目录能反推 CN 版的家（app-data 两级父目录）", async () => {
+  __clearSessionModelCacheForTest();
+  const previous = process.env.HANA_HOME;
+  process.env.HANA_HOME = path.join(TMP, "wrong-main-home");
+  try {
+    const cnHome = path.join(TMP, "hana-cn-home");
+    const dataDir = path.join(cnHome, "app-data", "shiguangji-app");
+    let listedPath = "";
+    const resources = {
+      async list(opts) {
+        listedPath = opts.path;
+        return { items: [] };
+      },
+    };
+    await readLatestModelChangeViaResources(resources, { agentId: "hanako", sessionId: "data-dir-probe", dataDir });
+    assert.equal(listedPath, path.join(cnHome, "agents", "hanako", "sessions"));
+  } finally {
+    if (previous === undefined) delete process.env.HANA_HOME;
+    else process.env.HANA_HOME = previous;
+  }
+});
