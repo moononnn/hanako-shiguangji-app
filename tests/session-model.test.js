@@ -286,3 +286,24 @@ test("resources 正门：预取后扩展能同步取到，prime 与 get 必须�
   assert.equal(getPrimedModel("hanako", sessionId).provider, "deepseek");
   assert.equal(getPrimedModel("partner-x", sessionId), null, "不得串到别的伙伴名下");
 });
+
+test("resources 正门：会话根跟着 HANA_HOME 走，不写死用户主目录", async () => {
+  __clearSessionModelCacheForTest();
+  const previous = process.env.HANA_HOME;
+  const fakeHome = path.join(TMP, "hana-home");
+  process.env.HANA_HOME = fakeHome;
+  try {
+    let listedPath = "";
+    const resources = {
+      async list(opts) {
+        listedPath = opts.path;
+        return { items: [] };
+      },
+    };
+    await readLatestModelChangeViaResources(resources, { agentId: "hanako", sessionId: "home-env-probe" });
+    assert.equal(listedPath, path.join(fakeHome, "agents", "hanako", "sessions"));
+  } finally {
+    if (previous === undefined) delete process.env.HANA_HOME;
+    else process.env.HANA_HOME = previous;
+  }
+});
