@@ -2,6 +2,22 @@
 
 当前版本以 manifest.json 为准；开发期间不修改版本号。
 
+## 峰谷提醒好久没响：会话模型路径跟着宿主的家走（2026-12-20，自动测试通过，真机待验）
+
+- **现场**：峰谷提醒好久不响。解开本机 `deepseek-peak.dat`，100 个会话里有 8 个被认成 DeepSeek，全在 12/11–12/12，最后一条 12/12 14:59；之后每个会话都是 `dsActive=false`、模型指纹为空。
+- **查证**：读会话档案的那条路把根写死在 `用户主目录\.hanako\agents\<伙伴>\sessions`。本机的 `HANA_HOME` 指到另一个盘，用户主目录下的 `agents\hanako\sessions` 是个空目录。读不到 model_change，`isDeepSeekModel(null)` 恒假。`debug.log` 里还留着两条 12/19 的 `ENOENT … sessions`。最新会话的 model_change 明写 `opencode-go / deepseek-v4.1-flash`。
+- **改法**：`lib/session-model.js` 新增 `hanakoHomeFromDataDir` / `hanakoHome`：先按 App 数据目录（`<家>/app-data/<appId>`）向上反推，再认 `HANA_HOME` 环境变量，最后才回退用户主目录；`readLatestModelChangeViaResources` / `primeSessionModel` 增传 `dataDir`，`lib/inject-app.js` 把 `ctx.dataDir` 递进去。
+- **测试**：`tests/session-model.test.js` 增 2 条（会话根跟着 `HANA_HOME` 走、App 数据目录能反推 CN 版的家），该文件 19/19；峰谷过期与时段重复防护两组全过；全量 `node --test` 919/919，64 个测试文件，0 失败。
+- **未验证**：CN 版里没有实机聊一轮看峰谷提醒；「CN 版共用一个家」是静态核对（CN 版家目录规则也是 `.hanako`，且 `HANA_HOME` 指向同一个家）。
+- **版本**：本版发 `0.3.8`（patch；同时并入 12-10 的时段重复防护）。
+
+## 时段重复防护（试用开关，2026-12-10，自动测试通过，真机待验）
+
+- **现场**：上一轮回复里又提了一次时段，下一轮又把整段峰谷关照重发一遍。
+- **改法**：`lib/inject-app.js` 在 `agent/pre-step` 这一屏加上重复防护：上一轮回复里自己提到时段，才在下一轮补一句短禁令（只改本轮请求投影，不落盘）。设置页新增独立开关 `periodRepeatGuardEnabled`（默认关），关掉回到原样。
+- **测试**：`tests/inject-peak-repeat-guard.test.js` 10 条。
+- **未验证**：没有在真机上走完一轮「重复提到 → 下一轮禁令」的完整对话。
+
 ## 天气设置三处别扭：同名层级、测试要先保存、设置读不到还装作没事（2026-11-26，自动测试通过，宿主界面未实机验）
 
 - **现场**（本人实机报）：① 天气地点选台湾省要连点三次同名项，看着像三个台湾省；② 界面上今日天气显示「开」，点「测试一下」却回「没查到，检查网络」，把设置存一次之后又能测通。
