@@ -5,7 +5,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { mkdtempSync } from "node:fs";
-import { FESTIVAL_GUIDELINES, FESTIVAL_HINTS, HOLIDAY_HINTS, pickFestivalHint, didMentionFestival } from "../lib/festival-hints.js";
+import { FESTIVAL_GUIDELINES, FESTIVAL_HINTS, HOLIDAY_HINTS, FALLBACK_FESTIVAL_HINTS, FESTIVAL_HINT_EXEMPT, getFestivalHintPool, getFallbackFestivalHintPool, pickFestivalHint, pickFallbackFestivalHint, didMentionFestival } from "../lib/festival-hints.js";
+import { getBuiltinFestivals } from "../lib/festivals.js";
 import { buildInjectionText } from "../lib/inject.js";
 import { UserData } from "../lib/data.js";
 
@@ -24,8 +25,8 @@ test("节日问候完成检测：只认助手可见正文中的节日意象，�
 });
 
 // ── 引导表完整性 ──
-test("节日引导表：13 个节日都有引导池，每池 5-8 个变体", () => {
-  const names = ["中秋节", "春节", "元宵节", "端午节", "七夕", "情人节", "儿童节", "元旦", "国庆节", "平安夜", "跨年夜", "重阳节", "万圣节"];
+test("节日引导表：16 个节日都有引导池，每池 5-8 个变体", () => {
+  const names = ["中秋节", "春节", "元宵节", "端午节", "七夕", "情人节", "儿童节", "元旦", "国庆节", "平安夜", "跨年夜", "重阳节", "万圣节", "清明节", "劳动节", "圣诞节"];
   for (const name of names) {
     assert.ok(FESTIVAL_HINTS[name], `缺少 ${name} 引导`);
     const pool = FESTIVAL_HINTS[name].pool;
@@ -38,10 +39,79 @@ test("节日引导表：13 个节日都有引导池，每池 5-8 个变体", () 
   }
 });
 
-test("节日引导表：光棍节/清明/中元不配引导（由调用方自由发挥）", () => {
-  assert.ok(!FESTIVAL_HINTS["光棍节"]);
-  assert.ok(!FESTIVAL_HINTS["清明节"]);
+test("节日引导表：中元节保持豁免（连兜底也不给）", () => {
   assert.ok(!FESTIVAL_HINTS["中元节"]);
+  assert.ok(FESTIVAL_HINT_EXEMPT.has("中元节"));
+  assert.equal(getFestivalHintPool("中元节"), null);
+  assert.equal(getFallbackFestivalHintPool("中元节"), null);
+  assert.equal(pickFallbackFestivalHint("中元节", []), null);
+});
+
+test("兜底池：没专属池的内置节日吃兜底，有专属池/假期名/豁免的不吃", () => {
+  const pool = FALLBACK_FESTIVAL_HINTS.pool;
+  assert.ok(Array.isArray(pool) && pool.length >= 5 && pool.length <= 8);
+  for (const v of pool) assert.ok(typeof v === "string" && v.trim().length > 0, "兜底池有空变体");
+  for (const name of ["妇女节", "植树节", "愚人节", "青年节", "建党节", "建军节", "教师节", "腊八节", "小年"]) {
+    assert.equal(getFallbackFestivalHintPool(name), FALLBACK_FESTIVAL_HINTS, `${name} 应吃兜底`);
+    assert.ok(pickFallbackFestivalHint(name, []), `${name} 应能抽到兜底变体`);
+  }
+  assert.equal(getFallbackFestivalHintPool("中秋节"), null, "有专属池不吃兜底");
+  assert.equal(getFallbackFestivalHintPool("中秋节假期"), null, "假期名走 HOLIDAY_HINTS");
+  assert.equal(getFallbackFestivalHintPool("中元节"), null, "豁免不兜");
+  assert.equal(pickFallbackFestivalHint("妇女节", []).text !== undefined, true);
+});
+
+test("兜底池：抽过的不重复，全用完轮换", () => {
+  const total = FALLBACK_FESTIVAL_HINTS.pool.length;
+  let used = [];
+  const seen = new Set();
+  for (let i = 0; i < total; i++) {
+    const r = pickFallbackFestivalHint("妇女节", used);
+    assert.ok(!seen.has(r.index), `第 ${i + 1} 次抽到重复索引 ${r.index}`);
+    seen.add(r.index);
+    used = r.nextUsed;
+  }
+  assert.equal(seen.size, total);
+  assert.ok(pickFallbackFestivalHint("妇女节", used) !== null, "全用完也应轮换");
+});
+
+test("节日引导表：内置节日要么专属、要么兜底、要么豁免（从 festivals.js 反查）", () => {
+  const names = new Set();
+  for (let m = 1; m <= 12; m++) {
+    for (let d = 1; d <= 31; d++) {
+      const dt = new Date(2026, m - 1, d);
+      if (dt.getMonth() !== m - 1) continue;
+      for (const f of getBuiltinFestivals(dt)) {
+        if (f.kind === "term") continue;
+        if (f.name.endsWith("假期")) continue;
+        names.add(f.name);
+      }
+    }
+  }
+  assert.equal(names.size, 26, `2026 年内置节日名应为 26 个，实际 ${names.size}`);
+  // 逐名单列：以后新增节日时，不配专属池也不进豁免名单，这里就会红（不能让「能取到兜底」当成「有归属」）。
+  const expectedFallback = ["妇女节", "植树节", "愚人节", "青年节", "建党节", "建军节", "教师节", "腊八节", "小年"];
+  const noDedicated = [...names].filter((name) => !FESTIVAL_HINTS[name] && !FESTIVAL_HINT_EXEMPT.has(name));
+  assert.deepEqual(noDedicated.sort(), [...expectedFallback].sort(), "没专属池的内置节日应正好是这 9 个兜底名单");
+  for (const name of expectedFallback) {
+    assert.ok(getFallbackFestivalHintPool(name), `${name} 应吃兜底`);
+  }
+  assert.deepEqual([...FESTIVAL_HINT_EXEMPT], ["中元节"], "豁免名单只应有中元节");
+  assert.ok(!names.has("光棍节"), "光棍节已从节日表删除");
+});
+
+test("节假日：光棍节不再出现在 11-11", () => {
+  const f = getBuiltinFestivals(new Date(2026, 10, 11));
+  assert.equal(f.some((x) => x.name === "光棍节"), false);
+});
+
+test("节日问候判定：清明/劳动/圣诞的词表", () => {
+  assert.equal(didMentionFestival("今天吃了青团", "清明节"), true);
+  assert.equal(didMentionFestival("今天天气不错", "清明节"), false);
+  assert.equal(didMentionFestival("五一快乐", "劳动节"), true);
+  assert.equal(didMentionFestival("今天加班", "劳动节"), false);
+  assert.equal(didMentionFestival("圣诞树亮起来了", "圣诞节"), true);
+  assert.equal(didMentionFestival("今天好冷", "圣诞节"), false);
 });
 
 test("通用红线非空且包含关键约束", () => {
@@ -118,9 +188,9 @@ test("注入文本：带节日引导时，在「今天是」后插入【节日�
   assert.ok(text.includes("【节日问候要求】"));
   assert.ok(text.includes("本聊天框里自然提到一次中秋节就够"));
   assert.ok(text.includes("先看对话历史"));
-  assert.ok(text.includes("如果小满已经收到过你的节日祝福或节日意象，就算完成"));
+  assert.ok(text.includes("如果小满已经听你提过这个节日或收到过节日意象，就算完成"));
   assert.ok(text.includes("先回应她当前的话题"));
-  assert.ok(text.includes("在答完后轻轻带一句祝福和一个具体意象"));
+  assert.ok(text.includes("在答完后轻轻带一句应景的话和一个具体意象"));
   assert.ok(text.includes("不要抢过正题"));
   assert.ok(text.includes("不要主动重复节日问候"));
   assert.ok(text.includes("只有小满主动继续聊节日时，再顺着她的话题回应"));
@@ -164,11 +234,11 @@ test("注入文本：节日称呼跟着用户配置走，不写死具体名字",
   });
   const a = make("小满");
   const b = make("阿澈");
-  assert.ok(a.includes("如果小满已经收到过") && a.includes("只有小满主动继续聊节日"));
-  assert.ok(b.includes("如果阿澈已经收到过") && b.includes("只有阿澈主动继续聊节日"));
+  assert.ok(a.includes("如果小满已经听你提过这个节日") && a.includes("只有小满主动继续聊节日"));
+  assert.ok(b.includes("如果阿澈已经听你提过这个节日") && b.includes("只有阿澈主动继续聊节日"));
   assert.ok(!a.includes("阿澈") && !b.includes("小满"), "两个名字互不残留");
   // 未配置用户名时走中性回退
-  assert.ok(make("").includes("如果对方已经收到过"));
+  assert.ok(make("").includes("如果对方已经听你提过这个节日"));
 });
 
 test("注入文本：无节日引导时不出现【节日氛围】", () => {
@@ -180,15 +250,28 @@ test("注入文本：无节日引导时不出现【节日氛围】", () => {
   assert.ok(!text.includes("【节日氛围】"));
 });
 
-test("注入文本：无引导表的节日（光棍节）不注入氛围行", () => {
+test("注入文本：没带 festivalHint 的节日（妇女节）不注入氛围行", () => {
   const text = buildInjectionText({
-    now: new Date(2026, 10, 11, 8, 0, 0),
-    builtinFestivals: [{ name: "光棍节", emoji: "🕶️" }],
+    now: new Date(2026, 2, 8, 8, 0, 0),
+    builtinFestivals: [{ name: "妇女节", emoji: "🌷" }],
     force: true,
     festivalHint: null,
   });
-  assert.ok(text.includes("今天是：光棍节🕶️"));
+  assert.ok(text.includes("今天是：妇女节🌷"));
   assert.ok(!text.includes("【节日氛围】"));
+});
+
+test("注入文本：兜底节日只给背景与通用红线，不发问候要求", () => {
+  const text = buildInjectionText({
+    now: new Date(2026, 2, 8, 8, 0, 0),
+    builtinFestivals: [{ name: "妇女节", emoji: "🌷" }],
+    force: true,
+    festivalHint: { name: "妇女节", text: FALLBACK_FESTIVAL_HINTS.pool[0], index: 0, nextUsed: [0], done: false, fallback: true },
+  });
+  assert.ok(text.includes("【节日氛围】今天是妇女节。"));
+  assert.ok(text.includes("【节日通用分寸】"));
+  assert.ok(!text.includes("【节日问候要求】"));
+  assert.ok(!text.includes("【节日问候】"));
 });
 
 // ── 数据层持久化 ──

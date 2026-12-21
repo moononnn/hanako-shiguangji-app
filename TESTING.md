@@ -2,6 +2,15 @@
 
 当前版本以 manifest.json 为准；开发期间不修改版本号。
 
+## 节日氛围引导补齐（2026-12-21，自动测试通过，未在宿主重载后看注入）
+
+- **现场**：2026 全年 27 个节日名里 14 个没有意象池（含法定节假日的当天：清明、劳动节）。缺池节日连【节日通用分寸】红线都不带，只剩「今天是：X」一行裸标签。所谓的「五一 5 天全静默」只对 5-01 正日子成立，5-02~05-05 的「劳动节假期」本来就回落 `HOLIDAY_HINTS`。
+- **改法**：`lib/festival-hints.js`：`FESTIVAL_HINTS` 增「清明节」「劳动节」「圣诞节」三个专属池（清明走春天那面，不碰祭扫/祝福），`FESTIVAL_MENTION_TERMS` 同步加三个词表；新增 `FALLBACK_FESTIVAL_HINTS` 兜底池（只给背景与分寸，不发「去提一次」）与 `FESTIVAL_HINT_EXEMPT`（中元节保留 null），新增 `getFallbackFestivalHintPool` / `pickFallbackFestivalHint`。`extensions/inject.js`：专属/假期池找不到时，非节气内置节日吃兜底（`fallback: true`），不写 `festivalGreetingName/PromptedDate`（否则天天 pending、每轮重复注入）。`lib/inject.js`：`fallback` 的 `festivalHint` 不发【节日问候要求】；【节日问候要求】里「祝福」改「应景的话」、「收到过你的节日祝福」改「听你提过这个节日」。
+- **删**：`lib/festivals.js` 的 `SOLAR_FESTIVALS` 去掉 11-11 光棍节（节日本名 27 → 26：专属 16 + 豁免 1 + 兜底 9）。
+- **测试**：`tests/festival-hints.test.js` 增/改（16 池、中元豁免、兜底归属与不重复、从 festivals.js 反查全年内置节日要么专属/要么兜底/要么豁免、11-11 光棍节不再报、新增词表、兜底注入不发问候要求）；`tests/inject-extension.test.js` 增「兜底节日只作背景、不算节日问候；中元节保持静默」；全量 `node --test` 933/933（首次全量碰上 `public-greetings.test.js` 临时目录 rename 的 EPERM 偶发，单独重跑通过）。
+- **未验证**：未在宿主界面重载后观察真实注入文本。
+- **年度维护备注**：清明节目前只靠 2026 年度法定表出现（`LEGAL_HOLIDAYS` / `LEGAL_FESTIVAL_DAYS` 只有 2026 年）；补上 2027 年表之前，明年的清明专属池不会生效（4-05 仍有「清明」节气，但节气不吃节日池）。
+
 ## 二十四节气改按年份表取真实日期（2026-12-21，自动测试通过，宿主界面未重开验）
 
 - **现场**：2026 年冬至被标成 12-21（实际 12-22），雨水标 2-19（实际 2-18），大暑标 7-22（实际 7-23）。

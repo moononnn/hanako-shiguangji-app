@@ -320,6 +320,40 @@ test("扩展：节日问候保持待完成直到助手可见回复提到节日",
   }
 });
 
+test("扩展：兜底节日只作背景、不算节日问候；中元节保持静默", async () => {
+  const dir = path.join(os.tmpdir(), `sgj-festival-fallback-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const data = new UserData(dir);
+  __setSharedUserDataForTest(data);
+  __setInjectNowForTest(() => new Date(2026, 8, 10, 9, 0, 0)); // 教师节：无专属池，吃兜底
+  await data.updateSettings({ injectMode: "always" });
+  try {
+    const pi = makePi();
+    registerShiguangjiInject(pi);
+    const ctx = { sessionManager: { getSessionId: () => "fallback-festival-session" } };
+    const first = pi._handlers["before_agent_start"]({}, ctx);
+    assert.ok(first?.message, "教师节应带出今日情境");
+    assert.ok(first.message.content.includes("【节日氛围】今天是教师节。"), first.message.content);
+    assert.ok(first.message.content.includes("【节日通用分寸】"), first.message.content);
+    assert.ok(!first.message.content.includes("【节日问候要求】"), first.message.content);
+    const state = data.getInjectionState("fallback-festival-session");
+    assert.equal(state?.festivalGreetingName, undefined, "兜底节日不应记成已发起的节日问候");
+    assert.equal(state?.festivalGreetingPromptedDate, undefined, "兜底节日不应记 prompted 日期");
+    const second = pi._handlers["before_agent_start"]({}, ctx);
+    assert.ok(!(second?.message?.details?.reason || "").includes("festival-greeting-pending"), "兜底不应进入待问候循环");
+
+    // 中元节豁免：只有日子标签，连氛围段也不给
+    __setInjectNowForTest(() => new Date(2026, 7, 27, 9, 0, 0));
+    const zy = pi._handlers["before_agent_start"]({}, { sessionManager: { getSessionId: () => "zhongyuan-session" } });
+    assert.ok(zy?.message, "中元节仍应有日子标签的情境");
+    assert.ok(zy.message.content.includes("今天是：中元节🕯️"), zy.message.content);
+    assert.ok(!zy.message.content.includes("【节日氛围】"), zy.message.content);
+    assert.ok(!zy.message.content.includes("【节日问候要求】"), zy.message.content);
+  } finally {
+    __setInjectNowForTest(null);
+    __setSharedUserDataForTest(new UserData(TEST_DATA_DIR));
+  }
+});
+
 test("扩展：DeepSeek 换班窗口前首次识别硬触发，同一时段不重复", () => {
   const data = new UserData(path.join(os.tmpdir(), `sgj-deepseek-ext-${Date.now()}-${Math.random().toString(36).slice(2)}`));
   __setSharedUserDataForTest(data);

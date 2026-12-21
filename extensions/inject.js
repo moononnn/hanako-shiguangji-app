@@ -17,7 +17,7 @@ import {
   weatherFactKey,
 } from "../lib/inject.js";
 import { getBuiltinFestivals, isWorkday } from "../lib/festivals.js";
-import { getFestivalHintPool, pickFestivalHint, didMentionFestival } from "../lib/festival-hints.js";
+import { getFestivalHintPool, pickFestivalHint, pickFallbackFestivalHint, didMentionFestival } from "../lib/festival-hints.js";
 import { lifeDayKey } from "../lib/day-summary.js";
 import { readHanaUserName, resolveHanaUserName } from "../lib/user-name.js";
 import { pickInjectableEntries } from "../lib/xingji.js";
@@ -680,6 +680,19 @@ export default function registerShiguangjiInject(pi) {
         if (picked) festivalHint = { name: f.name, text: picked.text, index: picked.index, nextUsed: picked.nextUsed, done: false, dayInfo };
         break;
       }
+      // 没有专属或假期池的内置节日吃兜底（中元节豁免）：只作背景与分寸，不发「去提一次」的要求，
+      // 也不要记成已发起的节日问候（否则会天天 pending、每轮重复注入）。节气不算节日，不吃兜底。
+      // 一天只给一个节日引导槽：有专属/假期池的日子，同时挂着的其它节日（如 5-04 青年节）只留标签。
+      if (!festivalHint) {
+        for (const f of builtinForInjection) {
+          if (f.kind === "term") continue;
+          const used = data.getUsedFestivalHintIndexes(f.name);
+          const picked = pickFallbackFestivalHint(f.name, used);
+          if (!picked) continue;
+          festivalHint = { name: f.name, text: picked.text, index: picked.index, nextUsed: picked.nextUsed, done: false, fallback: true };
+          break;
+        }
+      }
 
       // App 里碰不到 Hana 家目录，称呼要先走宿主资源接口取一次（内部带缓存）。
       // 这里不阻塞本轮注入：后台去读，读到了下一轮就是真名，读不到继续用「对方」。
@@ -748,17 +761,6 @@ export default function registerShiguangjiInject(pi) {
         return undefined;
       }
 
-      // 回写已用节日引导变体索引（随机不重复；只有确实注入且带了节日引导才回写）
-      // 宿主 before_agent_start 是同步回调，这里 fire-and-forget：EncryptedStore 内部有写队列，异步落盘不阻塞主流程
-      if (festivalHint && !festivalHint.done) {
-        try {
-          const merged = [...new Set([...data.getUsedFestivalHintIndexes(festivalHint.name), festivalHint.index])];
-          data.setUsedFestivalHintIndexes(festivalHint.name, merged).catch(() => {});
-        } catch {
-          // 回写失败不影响主流程
-        }
-      }
-
       // 内容 hash 去重：同一会话同一内容不重复注入
       const hash = crypto.createHash("sha1").update(text).digest("hex");
       if (lastState && lastState.lastHash === hash && !deepseekForced && !weatherAlertForced && decision.reason !== "day-changed" && decision.reason !== "settings-changed" && decision.reason !== "injection-enabled" && decision.reason !== "festival-greeting-pending" && decision.reason !== "casual-new-segment") {
@@ -769,10 +771,21 @@ export default function registerShiguangjiInject(pi) {
         return undefined;
       }
 
+      // 回写已用节日引导变体索引（随机不重复；只有确实注入且带了节日引导才回写，被去重掉的那轮不占名额）
+      // 宿主 before_agent_start 是同步回调，这里 fire-and-forget：EncryptedStore 内部有写队列，异步落盘不阻塞主流程
+      if (festivalHint && !festivalHint.done) {
+        try {
+          const merged = [...new Set([...data.getUsedFestivalHintIndexes(festivalHint.name), festivalHint.index])];
+          data.setUsedFestivalHintIndexes(festivalHint.name, merged).catch(() => {});
+        } catch {
+          // 回写失败不影响主流程
+        }
+      }
+
       const finalState = {
         ...decisionState,
         lastHash: hash,
-        ...(festivalHint && !festivalHint.done ? { festivalGreetingPromptedDate: todayKey, festivalGreetingName: festivalHint.name } : {}),
+        ...(festivalHint && !festivalHint.done && !festivalHint.fallback ? { festivalGreetingPromptedDate: todayKey, festivalGreetingName: festivalHint.name } : {}),
       };
       tracker.set(sessionId, finalState);
       persistInjectionState(data, sessionId, finalState);
