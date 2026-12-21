@@ -1208,6 +1208,59 @@ test("节假日：2026 年放假与调休按国务院通知（国办发明电〔
   assert.equal(isWorkday(new Date(2026, 8, 26)), false, "9-26 假期内不算上班日");
 });
 
+// ── 节气：按年表来，不写死某一天 ──
+test("节气：2026 冬至在 12-22，不在 12-21", () => {
+  const names = (m, d) => getBuiltinFestivals(new Date(2026, m - 1, d)).map((x) => x.name);
+  assert.ok(names(12, 22).includes("冬至"));
+  assert.ok(!names(12, 21).includes("冬至"));
+  const row = getBuiltinFestivals(new Date(2026, 11, 22)).find((x) => x.name === "冬至");
+  assert.equal(row.kind, "term");
+  assert.equal(row.source, "节气");
+});
+
+test("节气：会挪日子，冬至 2025 在 12-21，2027 在 12-22，2028 回 12-21", () => {
+  const names = (y, m, d) => getBuiltinFestivals(new Date(y, m - 1, d)).map((x) => x.name);
+  assert.ok(names(2025, 12, 21).includes("冬至"));
+  assert.ok(!names(2025, 12, 22).includes("冬至"));
+  assert.ok(names(2027, 12, 22).includes("冬至"));
+  assert.ok(names(2028, 12, 21).includes("冬至"));
+  assert.ok(!names(2028, 12, 22).includes("冬至"));
+});
+
+test("节气：2026 旧表另两处偏差纠正——雨水 02-18、大暑 07-23", () => {
+  const names = (m, d) => getBuiltinFestivals(new Date(2026, m - 1, d)).map((x) => x.name);
+  assert.ok(names(2, 18).includes("雨水"));
+  assert.ok(!names(2, 19).includes("雨水"));
+  assert.ok(names(7, 23).includes("大暑"));
+  assert.ok(!names(7, 22).includes("大暑"));
+});
+
+test("节气：2026 年 24 个节气全部按真实日期落位", () => {
+  const expected = [
+    [1, 5, "小寒"], [1, 20, "大寒"], [2, 4, "立春"], [2, 18, "雨水"],
+    [3, 5, "惊蛰"], [3, 20, "春分"], [4, 5, "清明"], [4, 20, "谷雨"],
+    [5, 5, "立夏"], [5, 21, "小满"], [6, 5, "芒种"], [6, 21, "夏至"],
+    [7, 7, "小暑"], [7, 23, "大暑"], [8, 7, "立秋"], [8, 23, "处暑"],
+    [9, 7, "白露"], [9, 23, "秋分"], [10, 8, "寒露"], [10, 23, "霜降"],
+    [11, 7, "立冬"], [11, 22, "小雪"], [12, 7, "大雪"], [12, 22, "冬至"],
+  ];
+  for (const [m, d, name] of expected) {
+    const names = (day) => getBuiltinFestivals(new Date(2026, m - 1, day)).map((x) => x.name);
+    assert.ok(names(d).includes(name), `2026-${m}-${d} 应是 ${name}`);
+    assert.ok(!names(d - 1).includes(name), `${name} 不该提前到 ${m}-${d - 1}`);
+  }
+});
+
+test("节气：月视图 2026-12-22 有冬至，12-21 没有", () => {
+  const map = getMonthFestivals(2026, 12);
+  assert.equal(map.get("2026-12-22")?.[0]?.name, "冬至");
+  assert.equal(map.get("2026-12-21"), undefined);
+});
+
+test("节气：超出年表（2000–2100）不报节气，也不报错", () => {
+  assert.deepEqual(getBuiltinFestivals(new Date(2101, 11, 22)).map((x) => x.name), []);
+});
+
 // ── 数据层 ──
 test("数据层：添加/查询/删除事件", async () => {
   const d = tmpDir("u1");
